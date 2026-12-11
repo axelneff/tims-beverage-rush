@@ -1406,8 +1406,10 @@ let bubbleTex = null;
 paintBubble();
 bubbleTex = new THREE.CanvasTexture(bubbleCanvas);
 const bubbleSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex, transparent: true }));
-bubbleSprite.position.set(0, 2.45, 0);
+bubbleSprite.position.set(0, 0.2, 0.9);
 bubbleSprite.scale.set(2.35, 1.12, 1);
+bubbleSprite.material.depthTest = false;
+bubbleSprite.renderOrder = 5;
 customerGroup.add(bubbleSprite);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintBubble);
 
@@ -1702,8 +1704,10 @@ function paintCarBubble(car) {
 paintCarBubble(null);
 carTex = new THREE.CanvasTexture(carCanvas);
 const carBubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: carTex, transparent: true }));
-carBubble.position.set(0, 1.7, 0);
+carBubble.position.set(0, 0.2, 0.9);
 carBubble.scale.set(2.2, 0.9, 1);
+carBubble.material.depthTest = false;
+carBubble.renderOrder = 5;
 
 function buildCar(color) {
   const g = new THREE.Group();
@@ -2936,7 +2940,28 @@ function animate(now) {
   if (typeof stepCars === 'function') stepCars(dt);
   updateFollow(dt);
   layoutStationLabels();
+  placeOrderBubbles();
   renderer.render(scene, camera);
+}
+
+const bubbleAnchor = new THREE.Vector3();
+const bubbleCenter = new THREE.Vector3();
+function placeOrderBubbles() {
+  camera.updateMatrixWorld(true);
+  const canvasH = renderer.domElement.clientHeight || window.innerHeight;
+  const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, canvasH);
+  const screenUp = labelUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  function dropBelow(sprite, host) {
+    if (!sprite.parent || sprite.parent !== host) return;
+    host.updateMatrixWorld(true);
+    host.getWorldPosition(bubbleAnchor);
+    bubbleAnchor.y = 0.05;
+    const drop = sprite.scale.y * 0.5 + 16 * worldPerPixel;
+    bubbleCenter.copy(bubbleAnchor).addScaledVector(screenUp, -drop);
+    sprite.position.copy(host.worldToLocal(bubbleCenter));
+  }
+  if (guestQueue[0]) dropBelow(bubbleSprite, guestQueue[0].group);
+  if (carQueue[0]) dropBelow(carBubble, carQueue[0].group);
 }
 
 const labelRight = new THREE.Vector3();
