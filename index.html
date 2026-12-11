@@ -143,6 +143,16 @@
   .settings-panel h2 { font-size: 18px; margin-bottom: 8px; }
   #patienceSlider { width: 100%; accent-color: #c8102e; height: 28px; pointer-events: auto; }
   #patienceReadout { font-weight: 700; font-size: 15px; margin-top: 6px; line-height: 1.35; }
+  .settings-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .settings-check input { width: 22px; height: 22px; accent-color: #c8102e; pointer-events: auto; }
   .stat-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .hud-brand {
     background: linear-gradient(#e31b3c, var(--tim-red));
@@ -593,6 +603,7 @@
   <h2>Guest patience</h2>
   <input id="patienceSlider" type="range" min="0.5" max="4" step="0.1" value="2" aria-label="Guest patience">
   <div id="patienceReadout">2.0× · counter 96s · window 111s</div>
+  <label class="settings-check"><input id="showLabels" type="checkbox"> Show all labels</label>
 </div>
 <div class="toast-alert" id="toastAlert">Wrong sequence! Check build card.</div>
 <div id="choicePanel" style="display:none">
@@ -959,6 +970,66 @@ function addLabel(group, st) {
   sprite.renderOrder = 2;
   group.add(sprite);
   st.label = sprite;
+  sprite.visible = false;
+}
+
+const signRedraws = [];
+const signAim = new THREE.Vector3();
+function addStationSign(group, body, st) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const tex = new THREE.CanvasTexture(canvas);
+  function paint() {
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, 512, 128);
+    c.fillStyle = '#1c1e22';
+    canvasRoundRect(c, 2, 4, 508, 120, 24);
+    c.fill();
+    c.fillStyle = '#fffdf8';
+    canvasRoundRect(c, 8, 10, 496, 108, 18);
+    c.fill();
+    c.fillStyle = '#c8102e';
+    c.fillRect(8, 18, 16, 92);
+    c.fillStyle = '#1c1e22';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    let size = 64;
+    c.font = '700 ' + size + 'px Fredoka, Trebuchet MS, sans-serif';
+    while (size > 36 && c.measureText(st.name).width > 430) {
+      size -= 4;
+      c.font = '700 ' + size + 'px Fredoka, Trebuchet MS, sans-serif';
+    }
+    c.fillText(st.name, 272, 66);
+    tex.needsUpdate = true;
+  }
+  paint();
+  signRedraws.push(paint);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.35, 0.34),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+  );
+  group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(body);
+  let x = 0;
+  let y = 1.85;
+  let z = 0.05;
+  if (!box.isEmpty()) {
+    const center = box.getCenter(new THREE.Vector3());
+    x = center.x - group.position.x;
+    y = box.max.y - group.position.y + 0.18;
+    z = center.z - group.position.z;
+  }
+  mesh.position.set(x, y, z);
+  mesh.renderOrder = 3;
+  group.add(mesh);
+  st.sign = mesh;
+  st.signTop = y;
+}
+function faceStationSign(st) {
+  if (!st.sign) return;
+  st.sign.getWorldPosition(signAim);
+  st.sign.lookAt(signAim.x + 16, signAim.y + 7, signAim.z + 16);
 }
 
 function box(g, w, h, d, x, y, z, color) {
@@ -1139,6 +1210,7 @@ stations.forEach((st, index) => {
   ringMesh.position.set(st.pos[0] - machine[0], 0.05, st.pos[2] - machine[1]);
   group.add(ringMesh);
   addLabel(group, st);
+  addStationSign(group, body, st);
 
   const arrow = new THREE.Mesh(
     new THREE.ConeGeometry(0.22, 0.4, 8),
@@ -1153,9 +1225,13 @@ stations.forEach((st, index) => {
   st.mesh = group;
   st.ring = ringMesh;
   st.arrow = arrow;
+  faceStationSign(st);
 });
 if (document.fonts && document.fonts.ready) {
-  document.fonts.ready.then(() => labelRedraws.forEach((paint) => paint()));
+  document.fonts.ready.then(() => {
+    labelRedraws.forEach((paint) => paint());
+    signRedraws.forEach((paint) => paint());
+  });
 }
 
 
@@ -2467,6 +2543,17 @@ settingsBtn.addEventListener('pointerdown', (e) => {
 document.getElementById('patienceSlider').addEventListener('input', (e) => {
   applyPatienceScale(parseFloat(e.target.value));
 });
+const LABEL_KEY = 'tbr-show-labels';
+let showAllLabels = false;
+try { showAllLabels = localStorage.getItem(LABEL_KEY) === '1'; } catch (err) { showAllLabels = false; }
+const showLabelsInput = document.getElementById('showLabels');
+if (showLabelsInput) {
+  showLabelsInput.checked = showAllLabels;
+  showLabelsInput.addEventListener('change', () => {
+    showAllLabels = !!showLabelsInput.checked;
+    try { localStorage.setItem(LABEL_KEY, showAllLabels ? '1' : '0'); } catch (err) {}
+  });
+}
 
 function paintStreak() {
   const el = document.getElementById('streakVal');
@@ -2865,13 +2952,21 @@ function layoutStationLabels() {
   const canvasH = renderer.domElement.clientHeight || window.innerHeight;
   const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, canvasH);
   labelItems.length = 0;
+  const stepNow = order && order.steps[cursor];
+  const hintsOn = !!(stepNow && TBR.hintStage((drinkRecord().mastery) || 0) <= 1);
   stations.forEach((st) => {
     if (!st.label) return;
-    if (!st.mesh.visible) {
-      st.label.visible = false;
+    const wanted = st.mesh.visible && (showAllLabels || st === activeStation || (hintsOn && stepNow.stationId === st.id));
+    st.label.visible = wanted;
+    if (!wanted || !showAllLabels) {
+      if (wanted) {
+        st.label.scale.set(1.9, 0.55, 1);
+        labelWorld.set(st.mesh.position.x, (st.signTop || 1.8) + 0.72, st.mesh.position.z);
+        st.mesh.updateMatrixWorld(true);
+        st.label.position.copy(st.mesh.worldToLocal(labelWorld));
+      }
       return;
     }
-    st.label.visible = true;
     st.mesh.updateMatrixWorld(true);
     const worldScale = st.label.getWorldScale(labelProj);
     const halfW = Math.abs(worldScale.x) * 0.5;
