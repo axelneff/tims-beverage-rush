@@ -678,23 +678,41 @@ function canvasRoundRect(c, x, y, w, h, r) {
   c.closePath();
 }
 
-// Light grey speckled floor, like the terrazzo in the stores.
+// Two-by-two checker so the repeat is seamless. Each tile is 0.55 world units.
 const floorCanvas = document.createElement('canvas');
-floorCanvas.width = 128;
-floorCanvas.height = 128;
+floorCanvas.width = 256;
+floorCanvas.height = 256;
 const fctx = floorCanvas.getContext('2d');
-fctx.fillStyle = '#a3a7a4';
-fctx.fillRect(0, 0, 128, 128);
-for (let i = 0; i < 90; i++) {
-  const tone = i % 3 === 0 ? '#eceeed' : i % 3 === 1 ? '#9b9e9b' : '#b7bab6';
-  fctx.fillStyle = tone;
-  fctx.fillRect((i * 37) % 124, (i * 19) % 124, i % 5 === 0 ? 4 : 2, i % 4 === 0 ? 3 : 2);
+const tilePx = 128;
+const grout = 5;
+// Lambert lights on this floor sum past 1 and clip, so these albedos are
+// darker than the tiles should look. On screen they land near white and #E4E6E9.
+const floorLight = '#f7f8f9';
+const floorShade = '#85888d';
+const floorGrout = '#6e7378';
+for (let row = 0; row < 2; row++) {
+  for (let col = 0; col < 2; col++) {
+    const x = col * tilePx;
+    const y = row * tilePx;
+    fctx.fillStyle = (row + col) % 2 === 0 ? floorLight : floorShade;
+    fctx.fillRect(x, y, tilePx, tilePx);
+    fctx.fillStyle = floorGrout;
+    fctx.fillRect(x, y, tilePx, grout);
+    fctx.fillRect(x, y, grout, tilePx);
+  }
 }
 const floorTex = new THREE.CanvasTexture(floorCanvas);
-floorTex.repeat.set(14, 10);
 floorTex.wrapS = THREE.RepeatWrapping;
 floorTex.wrapT = THREE.RepeatWrapping;
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 20), new THREE.MeshLambertMaterial({ map: floorTex }));
+floorTex.magFilter = THREE.LinearFilter;
+floorTex.minFilter = THREE.LinearMipmapLinearFilter;
+floorTex.generateMipmaps = true;
+floorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const tileWorld = 0.55;
+const floorW = 34;
+const floorD = 20;
+floorTex.repeat.set(floorW / (tileWorld * 2), floorD / (tileWorld * 2));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), new THREE.MeshLambertMaterial({ map: floorTex }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.set(0, 0, -1.2);
 floor.receiveShadow = true;
