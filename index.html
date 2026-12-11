@@ -768,7 +768,7 @@ function counterRun(x, z, w, d, guestFace) {
   return g;
 }
 
-// Front counter: guests on the near side, crew on the far side.
+// Front service counter: guests order on the near side, crew works the far side.
 counterRun(1.2, 1.2, 24.4, 1.5, true);
 // Centre beverage line.
 counterRun(-0.4, -3.9, 26.2, 1.5, false);
@@ -802,12 +802,10 @@ const tile = new THREE.Mesh(new THREE.PlaneGeometry(26, 2.2), new THREE.MeshLamb
 tile.position.set(0.4, 2.15, -8.18);
 scene.add(tile);
 
+// West wall, the one the drive-thru window is set into. The east wall is open.
 const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 16), lit(0xf4f5f6));
 leftWall.position.set(-15.15, 2.8, -1.6);
 scene.add(leftWall);
-const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 16), lit(0xe7eaed));
-rightWall.position.set(15.15, 2.8, -1.6);
-scene.add(rightWall);
 
 // Drive-thru window in the wall nearest the Iced Capp end, plus a small hand-off table.
 const dtFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.7, 2.4), lit(CHAR));
@@ -848,7 +846,7 @@ let signTex = null;
 paintSign();
 signTex = new THREE.CanvasTexture(signCanvas);
 const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 1.35), new THREE.MeshBasicMaterial({ map: signTex }));
-sign.position.set(1.2, 4.35, 1.15);
+sign.position.set(0.4, 3.15, -8.08);
 scene.add(sign);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintSign);
 
@@ -1398,8 +1396,11 @@ function paintWaitBadge(badge, seconds, ratio) {
   c.fillText(label, 128, 52);
   badge.tex.needsUpdate = true;
 }
+const GUEST_FACE_RATE = 1;
+const CAR_FACE_RATE = 0.9;
+const MAX_WAIT_SECONDS = 440;
 function leaveSeconds(patience, rate) {
-  return patience / rate;
+  return Math.max(0, Math.min(MAX_WAIT_SECONDS, patience / rate));
 }
 function scaledPatience(base) {
   return base * patienceScale;
@@ -1566,11 +1567,13 @@ function stepGuests(dt) {
     const spot = guestSpot(i, guest);
     guest.group.position.x += (spot.x - guest.group.position.x) * 0.08;
     guest.group.position.z += (spot.z - guest.group.position.z) * 0.08;
+    guest.group.position.x = Math.max(-14.2, Math.min(14.2, guest.group.position.x));
+    guest.group.position.z = Math.max(-7.4, Math.min(7.2, guest.group.position.z));
     if (!unlockOpen) {
       const guestRate = i === 0 ? 1 : 0.32;
       guest.patience -= dt * guestRate;
       paintGuestMood(guest);
-      if (guest.badge) paintWaitBadge(guest.badge, leaveSeconds(guest.patience, guestRate), guest.maxPatience ? guest.patience / guest.maxPatience : 1);
+      if (guest.badge) paintWaitBadge(guest.badge, leaveSeconds(guest.patience, GUEST_FACE_RATE), guest.maxPatience ? guest.patience / guest.maxPatience : 1);
       if (guest.mood === 2) guest.group.position.y = Math.abs(Math.sin(Date.now() * 0.012)) * 0.08;
       else guest.group.position.y = 0;
       if (data.steam.material.opacity > 0) data.steam.position.y = 1.5 + Math.sin(Date.now() * 0.008) * 0.08;
@@ -1767,7 +1770,7 @@ function stepCars(dt) {
       const carRate = i === 0 ? 0.9 : 0.28;
       car.patience -= dt * carRate;
       paintCarMood(car);
-      if (car.badge) paintWaitBadge(car.badge, leaveSeconds(car.patience, carRate), car.maxPatience ? car.patience / car.maxPatience : 1);
+      if (car.badge) paintWaitBadge(car.badge, leaveSeconds(car.patience, CAR_FACE_RATE), car.maxPatience ? car.patience / car.maxPatience : 1);
       if (car.mood === 2) car.group.position.y = Math.abs(Math.sin(Date.now() * 0.01)) * 0.05;
       else car.group.position.y = 0;
       if (car.patience <= 0) stormOffCar(car);
@@ -2790,7 +2793,6 @@ function animate(now) {
     if (st.label) {
       const near = dist < 1.35;
       st.label.scale.set(near ? 3.6 : 2.8, near ? 1.05 : 0.82, 1);
-      st.label.position.y = (st.labelBase || 2.5) + (near ? 0.35 : 0);
     }
   });
 
@@ -2836,7 +2838,87 @@ function animate(now) {
   if (typeof stepGuests === 'function') stepGuests(dt);
   if (typeof stepCars === 'function') stepCars(dt);
   updateFollow(dt);
+  layoutStationLabels();
   renderer.render(scene, camera);
+}
+
+const labelRight = new THREE.Vector3();
+const labelUp = new THREE.Vector3();
+const labelWorld = new THREE.Vector3();
+const labelProj = new THREE.Vector3();
+const labelItems = [];
+function layoutStationLabels() {
+  camera.updateMatrixWorld(true);
+  labelRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+  labelUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  const canvasW = renderer.domElement.clientWidth || window.innerWidth;
+  const canvasH = renderer.domElement.clientHeight || window.innerHeight;
+  const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, canvasH);
+  labelItems.length = 0;
+  stations.forEach((st) => {
+    if (!st.label) return;
+    if (!st.mesh.visible) {
+      st.label.visible = false;
+      return;
+    }
+    st.label.visible = true;
+    st.mesh.updateMatrixWorld(true);
+    const worldScale = st.label.getWorldScale(labelProj);
+    const halfW = Math.abs(worldScale.x) * 0.5;
+    const halfH = Math.abs(worldScale.y) * 0.5;
+    const touch = 0.62;
+    const ax = st.mesh.position.x + labelRight.x * touch;
+    const ay = 1.15 + labelRight.y * touch;
+    const az = st.mesh.position.z + labelRight.z * touch;
+    labelItems.push({
+      st: st,
+      x: ax + labelRight.x * halfW,
+      y: ay + labelRight.y * halfW,
+      z: az + labelRight.z * halfW,
+      halfW: halfW,
+      halfH: halfH,
+      nudge: 0
+    });
+  });
+  labelItems.forEach((item) => {
+    labelProj.set(item.x, item.y, item.z).project(camera);
+    item.sx = (labelProj.x * 0.5 + 0.5) * canvasW;
+    item.sy = (1 - (labelProj.y * 0.5 + 0.5)) * canvasH;
+    item.pxW = (item.halfW * 2) / worldPerPixel;
+    item.pxH = (item.halfH * 2) / worldPerPixel;
+  });
+  labelItems.sort((a, b) => a.sy - b.sy);
+  const gap = 6;
+  function labelsOverlap(a, b) {
+    const ax = Math.min(a.sx + a.pxW / 2, b.sx + b.pxW / 2) - Math.max(a.sx - a.pxW / 2, b.sx - b.pxW / 2);
+    if (ax <= 4) return false;
+    const ay = Math.min(a.sy + a.nudge + a.pxH / 2, b.sy + b.nudge + b.pxH / 2) - Math.max(a.sy + a.nudge - a.pxH / 2, b.sy + b.nudge - b.pxH / 2);
+    return ay > 2;
+  }
+  for (let i = 0; i < labelItems.length; i++) {
+    const item = labelItems[i];
+    const row = item.pxH + gap;
+    const options = [0, row, -row, row * 2, -row * 2];
+    let placed = false;
+    for (let n = 0; n < options.length; n++) {
+      item.nudge = options[n];
+      let hit = false;
+      for (let j = 0; j < i; j++) {
+        if (labelsOverlap(item, labelItems[j])) { hit = true; break; }
+      }
+      if (!hit) { placed = true; break; }
+    }
+    if (!placed) item.nudge = row;
+  }
+  labelItems.forEach((item) => {
+    const dy = -item.nudge * worldPerPixel;
+    labelWorld.set(item.x, item.y, item.z).addScaledVector(labelUp, dy);
+    stMeshUpdate(item.st);
+    item.st.label.position.copy(item.st.mesh.worldToLocal(labelWorld));
+  });
+}
+function stMeshUpdate(st) {
+  st.mesh.updateMatrixWorld(true);
 }
 
 // Window Resize
