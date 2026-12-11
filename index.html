@@ -38,7 +38,36 @@
     position: absolute;
     top: 0; left: 0;
     z-index: 1;
+    touch-action: none;
   }
+  .zoom-hud {
+    position: absolute;
+    right: calc(18px + env(safe-area-inset-right));
+    top: 42%;
+    transform: translateY(-50%);
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .zoom-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    border: 3px solid #fff;
+    background: linear-gradient(#fffdf9, #ffe7bf);
+    box-shadow: 0 4px 0 #e7c08a;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--tim-ink);
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .zoom-btn:active { transform: translateY(3px); }
   #flash {
     position: absolute;
     inset: 0;
@@ -466,6 +495,12 @@
       overflow: auto;
     }
     .toast-alert { top: calc(118px + env(safe-area-inset-top)); }
+    .zoom-hud {
+      top: calc(168px + env(safe-area-inset-top));
+      transform: none;
+      right: calc(10px + env(safe-area-inset-right));
+    }
+    .zoom-btn { width: 46px; height: 46px; font-size: 24px; }
     .use-btn { width: 78px; height: 78px; }
     .joystick-zone { width: 108px; height: 108px; }
     .combo-pop { font-size: 36px; -webkit-text-stroke-width: 6px; }
@@ -545,6 +580,11 @@
 
 <div class="joystick-zone" id="joystickZone">
   <div class="joystick-knob" id="joystickKnob"></div>
+</div>
+<div id="zoomHud" class="zoom-hud">
+  <button type="button" id="zoomIn" class="zoom-btn" aria-label="Zoom in">+</button>
+  <button type="button" id="zoomOut" class="zoom-btn" aria-label="Zoom out">−</button>
+  <button type="button" id="zoomFit" class="zoom-btn" aria-label="Show the whole store">⤢</button>
 </div>
 <button type="button" id="useBtn" class="use-btn">USE</button>
 
@@ -1709,7 +1749,8 @@ function stationFromObject(obj) {
 
 window.addEventListener('pointerdown', e => {
   unlockAudio();
-  if (e.target.closest('#joystickZone, .hud-top, button, .use-btn, .icon-btn, #choicePanel, #unlockOverlay')) return;
+  if (e.pointerType === 'touch' && zoomPointers.size >= 1) return;
+  if (e.target && e.target.closest && e.target.closest('#joystickZone, .hud-top, button, .use-btn, .icon-btn, #choicePanel, #unlockOverlay, #zoomHud')) return;
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
@@ -2355,13 +2396,35 @@ function reactToAlert(text, success) {
   buzz(8);
 }
 
-function updateFollow() {
+// Zoom: smaller viewSize is closer. desiredView null means "the usual framing" until the player zooms.
+let desiredView = null;
+let viewNow = 8.6;
+function zoomLimits(aspect, portrait) {
+  const close = (portrait ? 8.6 : 11.5) * 0.42;
+  const far = Math.max(46 / (2 * Math.max(aspect, 0.3)), 30 / 2);
+  return { close: close, far: far };
+}
+function clampView(value, aspect, portrait) {
+  const lim = zoomLimits(aspect, portrait);
+  return Math.max(lim.close, Math.min(lim.far, value));
+}
+function updateFollow(dt) {
   const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
   const portrait = aspectNow < 0.9;
-  viewSize = portrait ? 8.6 : 11.5;
-  const desiredX = portrait ? playerGroup.position.x : -3.4;
-  const desiredZ = portrait ? playerGroup.position.z + 2.4 : -2.2;
-  const blend = portrait ? 0.12 : 1;
+  const usual = portrait ? 8.6 : 11.5;
+  if (desiredView == null) desiredView = usual;
+  desiredView = clampView(desiredView, aspectNow, portrait);
+  const ease = Math.min(1, (dt || 0.016) * 8);
+  viewNow += (desiredView - viewNow) * ease;
+  viewSize = viewNow;
+  const lim = zoomLimits(aspectNow, portrait);
+  const closeness = lim.far > lim.close ? (lim.far - viewNow) / (lim.far - lim.close) : 1;
+  const focusX = portrait ? -2.4 : -3.4;
+  const focusZ = -1.6;
+  const playerZ = playerGroup.position.z + (portrait ? 1.4 : 0);
+  const desiredX = focusX + (playerGroup.position.x - focusX) * closeness;
+  const desiredZ = focusZ + (playerZ - focusZ) * closeness;
+  const blend = portrait ? 0.12 : 0.18;
   lookTarget.x += (desiredX - lookTarget.x) * blend;
   lookTarget.z += (desiredZ - lookTarget.z) * blend;
   camera.position.set(lookTarget.x + 16, 11, lookTarget.z + 16);
@@ -2372,6 +2435,71 @@ function updateFollow() {
   camera.bottom = -viewSize;
   camera.updateProjectionMatrix();
 }
+
+const zoomPointers = new Map();
+let pinchDist = 0;
+let pinchView = 0;
+function zoomPointerBlocked(target) {
+  return !!(target && target.closest && target.closest('#joystickZone, .hud-top, button, #choicePanel, #unlockOverlay, #zoomHud'));
+}
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || zoomPointerBlocked(e.target)) return;
+  zoomPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (zoomPointers.size >= 2) {
+    targetPosition = null;
+    const pts = Array.from(zoomPointers.values());
+    pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    pinchView = desiredView == null ? viewNow : desiredView;
+  }
+}, { passive: false });
+window.addEventListener('pointermove', (e) => {
+  if (!zoomPointers.has(e.pointerId)) return;
+  zoomPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (zoomPointers.size < 2 || pinchDist <= 0) return;
+  e.preventDefault();
+  const pts = Array.from(zoomPointers.values());
+  const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  desiredView = clampView(pinchView / (dist / pinchDist), aspectNow, aspectNow < 0.9);
+}, { passive: false });
+function forgetZoomPointer(e) {
+  zoomPointers.delete(e.pointerId);
+  if (zoomPointers.size < 2) pinchDist = 0;
+}
+window.addEventListener('pointerup', forgetZoomPointer);
+window.addEventListener('pointercancel', forgetZoomPointer);
+window.addEventListener('wheel', (e) => {
+  if (e.target.closest && e.target.closest('#choicePanel, #unlockOverlay, .ticket-steps')) return;
+  e.preventDefault();
+  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  const current = desiredView == null ? viewNow : desiredView;
+  desiredView = clampView(current * Math.exp(e.deltaY * 0.0011), aspectNow, aspectNow < 0.9);
+}, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
+  document.addEventListener(name, (e) => e.preventDefault(), { passive: false });
+});
+function nudgeZoom(factor) {
+  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  const current = desiredView == null ? viewNow : desiredView;
+  desiredView = clampView(current * factor, aspectNow, aspectNow < 0.9);
+}
+document.getElementById('zoomIn').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  nudgeZoom(0.78);
+});
+document.getElementById('zoomOut').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  nudgeZoom(1.28);
+});
+document.getElementById('zoomFit').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  desiredView = zoomLimits(aspectNow, aspectNow < 0.9).far;
+});
+if (renderer.domElement) renderer.domElement.style.touchAction = 'none';
 
 const stepRing = document.getElementById('stepRing');
 const stepRingWrap = document.getElementById('stepRingWrap');
@@ -2554,7 +2682,7 @@ function animate(now) {
 
   if (typeof stepGuests === 'function') stepGuests(dt);
   if (typeof stepCars === 'function') stepCars(dt);
-  updateFollow();
+  updateFollow(dt);
   renderer.render(scene, camera);
 }
 
