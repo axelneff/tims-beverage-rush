@@ -768,9 +768,8 @@ function counterRun(x, z, w, d, guestFace) {
   return g;
 }
 
-// The low red-striped front counter read as a south wall in front of the guests.
-// Keep an invisible footprint so the crew still can't walk through the line.
-addBlock(1.2, 1.2, 24.4, 1.5);
+// Front service counter: guests order on the near side, crew works the far side.
+counterRun(1.2, 1.2, 24.4, 1.5, true);
 // Centre beverage line.
 counterRun(-0.4, -3.9, 26.2, 1.5, false);
 // Back brewer line against the wall.
