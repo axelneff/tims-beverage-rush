@@ -876,33 +876,6 @@ for (let i = 0; i < 4; i++) {
   scene.add(slat);
 }
 
-function menuBoard(x, title, tint) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 320;
-  canvas.height = 180;
-  const c = canvas.getContext('2d');
-  c.fillStyle = '#1e2126';
-  c.fillRect(0, 0, 320, 180);
-  c.fillStyle = '#c8102e';
-  c.fillRect(0, 0, 320, 44);
-  c.fillStyle = '#fff';
-  c.font = '700 28px Fredoka, Trebuchet MS, sans-serif';
-  c.textAlign = 'center';
-  c.fillText(title, 160, 32);
-  c.fillStyle = tint;
-  c.fillRect(24, 68, 70, 86);
-  c.fillStyle = '#f3f1ec';
-  c.fillRect(110, 68, 86, 86);
-  c.fillStyle = '#6b3a22';
-  c.fillRect(212, 68, 80, 86);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }));
-  mesh.position.set(x, 3.55, 0.35);
-  scene.add(mesh);
-}
-menuBoard(-4.2, 'Classics', '#6b3a22');
-menuBoard(1.4, 'Iced', '#2f6bff');
-menuBoard(6.8, 'Bakery', '#e39a45');
-
 // Donut showcase on the guest side of the front counter.
 const caseGroup = new THREE.Group();
 caseGroup.position.set(-6.4, 0, 2.55);
@@ -1014,7 +987,11 @@ function addStationSign(group, body, st) {
   let x = 0;
   let y = 1.85;
   let z = 0.05;
-  if (!box.isEmpty()) {
+  if (st.id === 'window') {
+    x = -14.82 - group.position.x;
+    y = 3.28;
+    z = -4.1 - group.position.z;
+  } else if (!box.isEmpty()) {
     const center = box.getCenter(new THREE.Vector3());
     x = center.x - group.position.x;
     y = box.max.y - group.position.y + 0.18;
@@ -1406,8 +1383,10 @@ let bubbleTex = null;
 paintBubble();
 bubbleTex = new THREE.CanvasTexture(bubbleCanvas);
 const bubbleSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex, transparent: true }));
-bubbleSprite.position.set(0, 2.45, 0);
+bubbleSprite.position.set(0, 0.2, 0.9);
 bubbleSprite.scale.set(2.35, 1.12, 1);
+bubbleSprite.material.depthTest = false;
+bubbleSprite.renderOrder = 5;
 customerGroup.add(bubbleSprite);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintBubble);
 
@@ -1702,8 +1681,10 @@ function paintCarBubble(car) {
 paintCarBubble(null);
 carTex = new THREE.CanvasTexture(carCanvas);
 const carBubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: carTex, transparent: true }));
-carBubble.position.set(0, 1.7, 0);
+carBubble.position.set(0, 0.2, 0.9);
 carBubble.scale.set(2.2, 0.9, 1);
+carBubble.material.depthTest = false;
+carBubble.renderOrder = 5;
 
 function buildCar(color) {
   const g = new THREE.Group();
@@ -2936,7 +2917,28 @@ function animate(now) {
   if (typeof stepCars === 'function') stepCars(dt);
   updateFollow(dt);
   layoutStationLabels();
+  placeOrderBubbles();
   renderer.render(scene, camera);
+}
+
+const bubbleAnchor = new THREE.Vector3();
+const bubbleCenter = new THREE.Vector3();
+function placeOrderBubbles() {
+  camera.updateMatrixWorld(true);
+  const canvasH = renderer.domElement.clientHeight || window.innerHeight;
+  const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, canvasH);
+  const screenUp = labelUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  function dropBelow(sprite, host) {
+    if (!sprite.parent || sprite.parent !== host) return;
+    host.updateMatrixWorld(true);
+    host.getWorldPosition(bubbleAnchor);
+    bubbleAnchor.y = 0.05;
+    const drop = sprite.scale.y * 0.5 + 16 * worldPerPixel;
+    bubbleCenter.copy(bubbleAnchor).addScaledVector(screenUp, -drop);
+    sprite.position.copy(host.worldToLocal(bubbleCenter));
+  }
+  if (guestQueue[0]) dropBelow(bubbleSprite, guestQueue[0].group);
+  if (carQueue[0]) dropBelow(carBubble, carQueue[0].group);
 }
 
 const labelRight = new THREE.Vector3();
