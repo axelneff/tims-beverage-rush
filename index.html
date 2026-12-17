@@ -1066,9 +1066,9 @@ for (let i = 0; i < 4; i++) {
   scene.add(slat);
 }
 
-// Donut showcase on the guest side of the front counter.
+// Donut showcase on the guest side, east of the order line so it stays out of the queue.
 const caseGroup = new THREE.Group();
-caseGroup.position.set(-6.4, 0, 2.55);
+caseGroup.position.set(7.4, 0, 2.55);
 addPart(caseGroup, new THREE.BoxGeometry(3.4, 0.9, 1.15), lit(WOOD), 0, 0.5, 0);
 addPart(caseGroup, new THREE.BoxGeometry(3.2, 0.7, 0.08), new THREE.MeshLambertMaterial({ color: 0xd7e7f2, transparent: true, opacity: 0.45 }), 0, 1.15, 0.5);
 const donutColors = [0xc8102e, 0xf3d27a, 0x6b3a22, 0xe7a0b4, 0xf7f1e4, 0xc46a2f];
@@ -1078,25 +1078,29 @@ donutColors.forEach((color, i) => {
 });
 scene.add(caseGroup);
 
-// --- Stations. pos is the aisle spot the crew stands on. machine is where the equipment sits. ---
-const AISLE = -2.55;
+// Stations march west, toward Pickup and the drive-thru window.
+// Front counter, east to west: cup, dairy, syrup, lid, Java Mix, whip, sink, topping, drizzle, pickup.
+// Center counter, tucked across the aisle: iced coffee, stir, ice, lemonade.
+// pos is where the crew stands. machine is where the equipment sits.
+const FRONT = -0.42;
+const LINE = -2.55;
 const stations = [
-  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [-8.2, 0, -0.05], machine: [-8.2, 1.2], action: 'Grab a cup' },
-  { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [3.4, 0, -0.05], machine: [3.4, 1.2], action: 'Hand to the guest' },
-  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [-12.2, 0, AISLE], machine: [-12.2, -3.9], action: 'Fill the machine' },
-  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-10.0, 0, AISLE], machine: [-10.0, -3.9], action: 'Whip 15 seconds' },
-  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [-7.6, 0, AISLE], machine: [-7.6, -3.9], action: 'Pump syrup' },
-  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-5.6, 0, AISLE], machine: [-5.6, -3.9], action: 'Add whipped topping' },
-  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-3.8, 0, AISLE], machine: [-3.8, -3.9], action: 'Add drizzle' },
-  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [-1.8, 0, AISLE], machine: [-1.8, -3.9], action: 'Choose a lid' },
-  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [0.4, 0, AISLE], machine: [0.4, -3.9], action: 'Add dairy' },
-  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [2.4, 0, AISLE], machine: [2.4, -3.9], action: 'Stir the cup' },
-  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [4.6, 0, AISLE], machine: [4.6, -3.9], action: 'Pour iced coffee' },
-  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [6.8, 0, AISLE], machine: [6.8, -3.9], action: 'Pour lemonade', hidden: true },
-  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [9.0, 0, AISLE], machine: [9.0, -3.9], action: 'Add ice' },
-  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [11.4, 0, AISLE], machine: [11.4, -3.9], action: 'Rinse the whipper' },
-  { id: 'window', name: 'Window', color: 0xe21836, pos: [-13.9, 0, -2.55], machine: [-14.15, -4.15], action: 'Drive-thru window' },
-  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.5, 0, -1.4], machine: [13.5, -1.4], action: 'Start the cup over' }
+  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [9.2, 0, FRONT], machine: [9.2, 1.2], action: 'Grab a cup' },
+  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [7.1, 0, FRONT], machine: [7.1, 1.2], action: 'Add dairy' },
+  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [5.0, 0, FRONT], machine: [5.0, 1.2], action: 'Pump syrup' },
+  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [2.9, 0, FRONT], machine: [2.9, 1.2], action: 'Choose a lid' },
+  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [0.8, 0, FRONT], machine: [0.8, 1.2], action: 'Fill the machine' },
+  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-1.3, 0, FRONT], machine: [-1.3, 1.2], action: 'Whip 15 seconds' },
+  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-3.4, 0, FRONT], machine: [-3.4, 1.2], action: 'Rinse the whipper' },
+  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-5.5, 0, FRONT], machine: [-5.5, 1.2], action: 'Add whipped topping' },
+  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-7.6, 0, FRONT], machine: [-7.6, 1.2], action: 'Add drizzle' },
+  { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [-10.0, 0, FRONT], machine: [-10.0, 1.2], action: 'Hand to the guest' },
+  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [6.2, 0, LINE], machine: [6.2, -3.9], action: 'Pour iced coffee' },
+  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [4.1, 0, LINE], machine: [4.1, -3.9], action: 'Stir the cup' },
+  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [2.0, 0, LINE], machine: [2.0, -3.9], action: 'Add ice' },
+  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [-0.1, 0, LINE], machine: [-0.1, -3.9], action: 'Pour lemonade', hidden: true },
+  { id: 'window', name: 'Window', color: 0xe21836, pos: [-13.2, 0, -2.65], machine: [-14.15, -4.15], action: 'Drive-thru window' },
+  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [11.6, 0, -1.45], machine: [11.6, -1.45], action: 'Start the cup over' }
 ];
 
 const labelRedraws = [];
@@ -1349,7 +1353,7 @@ function dressBackLine() {
   box(fridge, 0.9, 0.7, 0.06, 0, 1.55, 0.3, 0xb9d4e4);
   scene.add(fridge);
   const espresso = new THREE.Group();
-  espresso.position.set(8.4, 0, 1.2);
+  espresso.position.set(9.4, 0, -7.15);
   outlined(espresso, 1.3, 0.7, 0.55, 0, 1.32, 0, 0x1c1e22);
   box(espresso, 0.7, 0.18, 0.06, 0, 1.55, 0.28, 0x9fd4ea);
   addPart(espresso, new THREE.CylinderGeometry(0.1, 0.12, 0.28, 10), lit(0xd5d8dc), -0.28, 1.15, 0.2);
@@ -1694,7 +1698,7 @@ function spawnGuest() {
   guestSerial += 1;
   const group = buildGuest(shirt);
   const slot = guestQueue.length;
-  group.position.set(1.2 - slot * 1.7, 0, 2.65);
+  group.position.set(-10 + slot * 1.65, 0, 2.65);
   const badge = makeWaitBadge(2.05);
   group.add(badge.sprite);
   scene.add(group);
@@ -1715,9 +1719,9 @@ function spawnGuest() {
 }
 
 function guestSpot(index, guest) {
-  if (guest && guest.state === 'pickup') return { x: 5.7, z: 2.72 };
-  if (index === 0) return { x: 3.3, z: 2.78 };
-  return { x: 3.3 - index * 1.7, z: 2.62 };
+  if (guest && guest.state === 'pickup') return { x: -11.5, z: 2.72 };
+  if (index === 0) return { x: -10, z: 2.78 };
+  return { x: -10 + index * 1.65, z: 2.62 };
 }
 
 function paintGuestMood(guest) {
@@ -2589,7 +2593,7 @@ function bootCafe() {
   progress = loadProgress();
   TBR.ensureRecords(progress);
   applyPatienceScale(patienceScale);
-  playerGroup.position.set(0, 0, -1.5);
+  playerGroup.position.set(8.0, 0, -1.7);
   revealUnlockedStations();
   document.getElementById('unlockOk').addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -2894,7 +2898,7 @@ function updateFollow(dt) {
   viewSize = viewNow;
   const lim = zoomLimits(aspectNow, portrait);
   const closeness = lim.far > lim.close ? (lim.far - viewNow) / (lim.far - lim.close) : 1;
-  const focusX = portrait ? -2.2 : -3.2;
+  const focusX = portrait ? 2.6 : 0.8;
   const focusZ = portrait ? -3.15 : -2.4;
   const playerZ = playerGroup.position.z + (portrait ? -0.35 : 0);
   const desiredX = focusX + (playerGroup.position.x - focusX) * closeness + lookShift.x;
