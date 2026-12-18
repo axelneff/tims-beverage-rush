@@ -952,11 +952,8 @@ function counterRun(x, z, w, d, guestFace) {
 
 // Front service counter: guests order on the near side, crew works the far side.
 counterRun(0.4, 1.2, 26.4, 1.5, true);
-// Short center island for the Iced Capp machines and espresso. The rest of this
-// lane stays open so the crew can walk straight to Pickup and the window.
-counterRun(-4.95, -3.55, 6.8, 1.25, false);
-// Back counter under the Tim Hortons sign: the rest of the beverage line.
-counterRun(-0.55, -7.15, 27.4, 1.35, false);
+// Back counter under the Tim Hortons sign. The aisle in front of it stays open.
+counterRun(0.15, -7.15, 28.6, 1.35, false);
 
 // Walls: white, with subway tile behind the brewers.
 const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 5.6, 0.28), lit(0xfff3e4));
@@ -1079,28 +1076,27 @@ donutColors.forEach((color, i) => {
 });
 scene.add(caseGroup);
 
-// Back counter runs east to west toward Pickup and the window.
-// Java Mix and Whip sit on the center island, across the aisle from Lids and the Sink.
+// One back-counter line, east to west. Order is the shortest arrangement of
+// every playable build, with the iced-capp finish running straight to Pickup.
 // pos is where the crew stands. machine is where the equipment sits.
 const BACK = -5.85;
-const ISLE = -4.95;
 const stations = [
-  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [11.1, 0, BACK], machine: [11.1, -7.15], action: 'Grab a cup' },
-  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [9.15, 0, BACK], machine: [9.15, -7.15], action: 'Add dairy' },
-  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [7.2, 0, BACK], machine: [7.2, -7.15], action: 'Pump syrup' },
-  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [5.25, 0, BACK], machine: [5.25, -7.15], action: 'Pour iced coffee' },
-  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [3.3, 0, BACK], machine: [3.3, -7.15], action: 'Stir the cup' },
-  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [1.35, 0, BACK], machine: [1.35, -7.15], action: 'Add ice' },
-  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [-0.6, 0, BACK], machine: [-0.6, -7.15], action: 'Pour lemonade', hidden: true },
-  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [-2.55, 0, BACK], machine: [-2.55, -7.15], action: 'Choose a lid' },
-  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [-4.55, 0, ISLE], machine: [-4.55, -3.55], action: 'Fill the machine' },
-  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-6.35, 0, ISLE], machine: [-6.35, -3.55], action: 'Whip 15 seconds' },
-  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-7.9, 0, BACK], machine: [-7.9, -7.15], action: 'Rinse the whipper' },
-  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-9.85, 0, BACK], machine: [-9.85, -7.15], action: 'Add whipped topping' },
-  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-11.8, 0, BACK], machine: [-11.8, -7.15], action: 'Add drizzle' },
+  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [11.61, 0, BACK], machine: [11.61, -7.15], action: 'Pour iced coffee' },
+  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [9.63, 0, BACK], machine: [9.63, -7.15], action: 'Stir the cup' },
+  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [7.65, 0, BACK], machine: [7.65, -7.15], action: 'Pour lemonade', hidden: true },
+  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [5.67, 0, BACK], machine: [5.67, -7.15], action: 'Add ice' },
+  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [3.69, 0, BACK], machine: [3.69, -7.15], action: 'Grab a cup' },
+  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [1.71, 0, BACK], machine: [1.71, -7.15], action: 'Add dairy' },
+  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [-0.27, 0, BACK], machine: [-0.27, -7.15], action: 'Pump syrup' },
+  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [-2.25, 0, BACK], machine: [-2.25, -7.15], action: 'Choose a lid' },
+  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [-4.23, 0, BACK], machine: [-4.23, -7.15], action: 'Fill the machine' },
+  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-6.21, 0, BACK], machine: [-6.21, -7.15], action: 'Whip 15 seconds' },
+  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-8.19, 0, BACK], machine: [-8.19, -7.15], action: 'Rinse the whipper' },
+  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-10.17, 0, BACK], machine: [-10.17, -7.15], action: 'Add whipped topping' },
+  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-12.15, 0, BACK], machine: [-12.15, -7.15], action: 'Add drizzle' },
   { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [-12.1, 0, 0.0], machine: [-12.1, 1.2], action: 'Hand to the guest' },
-  { id: 'window', name: 'Window', color: 0xe21836, pos: [-12.95, 0, -4.5], machine: [-14.15, -4.15], action: 'Drive-thru window' },
-  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.2, 0, -4.7], machine: [13.2, -4.7], action: 'Start the cup over' }
+  { id: 'window', name: 'Window', color: 0xe21836, pos: [-13.15, 0, -3.9], machine: [-14.15, -4.15], action: 'Drive-thru window' },
+  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.5, 0, -4.35], machine: [13.5, -4.35], action: 'Start the cup over' }
 ];
 
 const labelRedraws = [];
@@ -1321,7 +1317,7 @@ function buildStationBody(st, group) {
 
 function dressBackLine() {
   const espresso = new THREE.Group();
-  espresso.position.set(-2.75, 0, -3.55);
+  espresso.position.set(13.15, 0, -7.15);
   outlined(espresso, 1.15, 0.7, 0.5, 0, 1.22, 0, 0x1c1e22);
   box(espresso, 0.62, 0.16, 0.06, 0, 1.42, 0.26, 0x9fd4ea);
   addPart(espresso, new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10), lit(0xd5d8dc), -0.24, 1.05, 0.16);
@@ -2566,7 +2562,7 @@ function bootCafe() {
   progress = loadProgress();
   TBR.ensureRecords(progress);
   applyPatienceScale(patienceScale);
-  playerGroup.position.set(10.2, 0, -4.55);
+  playerGroup.position.set(3.0, 0, -4.45);
   revealUnlockedStations();
   document.getElementById('unlockOk').addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -2871,8 +2867,8 @@ function updateFollow(dt) {
   viewSize = viewNow;
   const lim = zoomLimits(aspectNow, portrait);
   const closeness = lim.far > lim.close ? (lim.far - viewNow) / (lim.far - lim.close) : 1;
-  const focusX = portrait ? 2.2 : -1.2;
-  const focusZ = portrait ? -4.4 : -3.6;
+  const focusX = portrait ? 1.4 : -1.5;
+  const focusZ = portrait ? -4.6 : -3.8;
   const playerZ = playerGroup.position.z + (portrait ? -0.35 : 0);
   const desiredX = focusX + (playerGroup.position.x - focusX) * closeness + lookShift.x;
   const desiredZ = focusZ + (playerZ - focusZ) * closeness + lookShift.z;
