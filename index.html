@@ -951,11 +951,12 @@ function counterRun(x, z, w, d, guestFace) {
 }
 
 // Front service counter: guests order on the near side, crew works the far side.
-counterRun(1.2, 1.2, 24.4, 1.5, true);
-// Centre beverage line.
-counterRun(-0.4, -3.9, 26.2, 1.5, false);
-// Back brewer line against the wall.
-counterRun(0.6, -7.15, 24, 1.35, false);
+counterRun(0.4, 1.2, 26.4, 1.5, true);
+// Short center island for the Iced Capp machines and espresso. The rest of this
+// lane stays open so the crew can walk straight to Pickup and the window.
+counterRun(-4.95, -3.55, 6.8, 1.25, false);
+// Back counter under the Tim Hortons sign: the rest of the beverage line.
+counterRun(-0.55, -7.15, 27.4, 1.35, false);
 
 // Walls: white, with subway tile behind the brewers.
 const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 5.6, 0.28), lit(0xfff3e4));
@@ -1066,9 +1067,9 @@ for (let i = 0; i < 4; i++) {
   scene.add(slat);
 }
 
-// Donut showcase on the guest side, east of the order line so it stays out of the queue.
+// Donut showcase sitting on the front counter, facing the guests.
 const caseGroup = new THREE.Group();
-caseGroup.position.set(7.4, 0, 2.55);
+caseGroup.position.set(3.6, 0.9, 1.28);
 addPart(caseGroup, new THREE.BoxGeometry(3.4, 0.9, 1.15), lit(WOOD), 0, 0.5, 0);
 addPart(caseGroup, new THREE.BoxGeometry(3.2, 0.7, 0.08), new THREE.MeshLambertMaterial({ color: 0xd7e7f2, transparent: true, opacity: 0.45 }), 0, 1.15, 0.5);
 const donutColors = [0xc8102e, 0xf3d27a, 0x6b3a22, 0xe7a0b4, 0xf7f1e4, 0xc46a2f];
@@ -1078,29 +1079,28 @@ donutColors.forEach((color, i) => {
 });
 scene.add(caseGroup);
 
-// Stations march west, toward Pickup and the drive-thru window.
-// Front counter, east to west: cup, dairy, syrup, lid, Java Mix, whip, sink, topping, drizzle, pickup.
-// Center counter, tucked across the aisle: iced coffee, stir, ice, lemonade.
+// Back counter runs east to west toward Pickup and the window.
+// Java Mix and Whip sit on the center island, across the aisle from Lids and the Sink.
 // pos is where the crew stands. machine is where the equipment sits.
-const FRONT = -0.42;
-const LINE = -2.55;
+const BACK = -5.85;
+const ISLE = -4.95;
 const stations = [
-  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [9.2, 0, FRONT], machine: [9.2, 1.2], action: 'Grab a cup' },
-  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [7.1, 0, FRONT], machine: [7.1, 1.2], action: 'Add dairy' },
-  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [5.0, 0, FRONT], machine: [5.0, 1.2], action: 'Pump syrup' },
-  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [2.9, 0, FRONT], machine: [2.9, 1.2], action: 'Choose a lid' },
-  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [0.8, 0, FRONT], machine: [0.8, 1.2], action: 'Fill the machine' },
-  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-1.3, 0, FRONT], machine: [-1.3, 1.2], action: 'Whip 15 seconds' },
-  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-3.4, 0, FRONT], machine: [-3.4, 1.2], action: 'Rinse the whipper' },
-  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-5.5, 0, FRONT], machine: [-5.5, 1.2], action: 'Add whipped topping' },
-  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-7.6, 0, FRONT], machine: [-7.6, 1.2], action: 'Add drizzle' },
-  { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [-10.0, 0, FRONT], machine: [-10.0, 1.2], action: 'Hand to the guest' },
-  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [6.2, 0, LINE], machine: [6.2, -3.9], action: 'Pour iced coffee' },
-  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [4.1, 0, LINE], machine: [4.1, -3.9], action: 'Stir the cup' },
-  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [2.0, 0, LINE], machine: [2.0, -3.9], action: 'Add ice' },
-  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [-0.1, 0, LINE], machine: [-0.1, -3.9], action: 'Pour lemonade', hidden: true },
-  { id: 'window', name: 'Window', color: 0xe21836, pos: [-13.2, 0, -2.65], machine: [-14.15, -4.15], action: 'Drive-thru window' },
-  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [11.6, 0, -1.45], machine: [11.6, -1.45], action: 'Start the cup over' }
+  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [11.1, 0, BACK], machine: [11.1, -7.15], action: 'Grab a cup' },
+  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [9.15, 0, BACK], machine: [9.15, -7.15], action: 'Add dairy' },
+  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [7.2, 0, BACK], machine: [7.2, -7.15], action: 'Pump syrup' },
+  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [5.25, 0, BACK], machine: [5.25, -7.15], action: 'Pour iced coffee' },
+  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [3.3, 0, BACK], machine: [3.3, -7.15], action: 'Stir the cup' },
+  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [1.35, 0, BACK], machine: [1.35, -7.15], action: 'Add ice' },
+  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [-0.6, 0, BACK], machine: [-0.6, -7.15], action: 'Pour lemonade', hidden: true },
+  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [-2.55, 0, BACK], machine: [-2.55, -7.15], action: 'Choose a lid' },
+  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [-4.55, 0, ISLE], machine: [-4.55, -3.55], action: 'Fill the machine' },
+  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-6.35, 0, ISLE], machine: [-6.35, -3.55], action: 'Whip 15 seconds' },
+  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-7.9, 0, BACK], machine: [-7.9, -7.15], action: 'Rinse the whipper' },
+  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-9.85, 0, BACK], machine: [-9.85, -7.15], action: 'Add whipped topping' },
+  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-11.8, 0, BACK], machine: [-11.8, -7.15], action: 'Add drizzle' },
+  { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [-12.1, 0, 0.0], machine: [-12.1, 1.2], action: 'Hand to the guest' },
+  { id: 'window', name: 'Window', color: 0xe21836, pos: [-12.95, 0, -4.5], machine: [-14.15, -4.15], action: 'Drive-thru window' },
+  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.2, 0, -4.7], machine: [13.2, -4.7], action: 'Start the cup over' }
 ];
 
 const labelRedraws = [];
@@ -1320,45 +1320,18 @@ function buildStationBody(st, group) {
 }
 
 function dressBackLine() {
-  function brewer(x, z, body, windowColor) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    outlined(g, 0.7, 1.15, 0.55, 0, 1.55, 0, body);
-    box(g, 0.4, 0.28, 0.06, 0, 1.7, 0.28, windowColor);
-    box(g, 0.5, 0.08, 0.5, 0, 2.15, 0, 0x1c1e22);
-    scene.add(g);
-  }
-  brewer(-6.5, -7.15, 0xd5d8dc, 0x6b3a22);
-  brewer(-4.6, -7.15, 0xc5c8cc, 0x3a2418);
-  const imix = new THREE.Group();
-  imix.position.set(-2.2, 0, -7.15);
-  outlined(imix, 0.85, 1.35, 0.6, 0, 1.65, 0, 0x2a2c31);
-  box(imix, 0.55, 0.4, 0.06, 0, 1.85, 0.32, 0xe21836);
-  box(imix, 0.2, 0.12, 0.08, -0.16, 1.25, 0.32, 0xf3e27a);
-  box(imix, 0.2, 0.12, 0.08, 0.16, 1.25, 0.32, 0x6b3a22);
-  scene.add(imix);
-  const icedBrew = new THREE.Group();
-  icedBrew.position.set(0.6, 0, -7.15);
-  outlined(icedBrew, 0.7, 1.5, 0.6, 0, 1.72, 0, 0xe6e8ea);
-  addPart(icedBrew, new THREE.CylinderGeometry(0.18, 0.2, 0.7, 12), lit(0x4a2818), 0, 1.55, 0.05);
-  scene.add(icedBrew);
-  const sugar = new THREE.Group();
-  sugar.position.set(2.8, 0, -7.15);
-  outlined(sugar, 0.55, 0.7, 0.4, 0, 1.32, 0, 0xf7f4ee);
-  box(sugar, 0.4, 0.08, 0.08, 0, 1.55, 0.18, 0xe21836);
-  scene.add(sugar);
-  const fridge = new THREE.Group();
-  fridge.position.set(5.2, 0, -7.15);
-  outlined(fridge, 1.1, 1.05, 0.6, 0, 1.5, 0, 0xd5d8dc);
-  box(fridge, 0.9, 0.7, 0.06, 0, 1.55, 0.3, 0xb9d4e4);
-  scene.add(fridge);
   const espresso = new THREE.Group();
-  espresso.position.set(9.4, 0, -7.15);
-  outlined(espresso, 1.3, 0.7, 0.55, 0, 1.32, 0, 0x1c1e22);
-  box(espresso, 0.7, 0.18, 0.06, 0, 1.55, 0.28, 0x9fd4ea);
-  addPart(espresso, new THREE.CylinderGeometry(0.1, 0.12, 0.28, 10), lit(0xd5d8dc), -0.28, 1.15, 0.2);
-  addPart(espresso, new THREE.CylinderGeometry(0.1, 0.12, 0.28, 10), lit(0xd5d8dc), 0.28, 1.15, 0.2);
+  espresso.position.set(-2.75, 0, -3.55);
+  outlined(espresso, 1.15, 0.7, 0.5, 0, 1.22, 0, 0x1c1e22);
+  box(espresso, 0.62, 0.16, 0.06, 0, 1.42, 0.26, 0x9fd4ea);
+  addPart(espresso, new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10), lit(0xd5d8dc), -0.24, 1.05, 0.16);
+  addPart(espresso, new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10), lit(0xd5d8dc), 0.24, 1.05, 0.16);
   scene.add(espresso);
+  const register = new THREE.Group();
+  register.position.set(-6.2, 0, 1.2);
+  outlined(register, 0.55, 0.62, 0.38, 0, 1.18, 0, 0x2a2c31);
+  box(register, 0.4, 0.22, 0.05, 0, 1.32, 0.2, 0x7ec8e3);
+  scene.add(register);
 }
 dressBackLine();
 
@@ -1698,7 +1671,7 @@ function spawnGuest() {
   guestSerial += 1;
   const group = buildGuest(shirt);
   const slot = guestQueue.length;
-  group.position.set(-10 + slot * 1.65, 0, 2.65);
+  group.position.set(-12.1 + slot * 1.6, 0, 2.65);
   const badge = makeWaitBadge(2.05);
   group.add(badge.sprite);
   scene.add(group);
@@ -1719,9 +1692,9 @@ function spawnGuest() {
 }
 
 function guestSpot(index, guest) {
-  if (guest && guest.state === 'pickup') return { x: -11.5, z: 2.72 };
-  if (index === 0) return { x: -10, z: 2.78 };
-  return { x: -10 + index * 1.65, z: 2.62 };
+  if (guest && guest.state === 'pickup') return { x: -10.4, z: 2.72 };
+  if (index === 0) return { x: -12.1, z: 2.78 };
+  return { x: -12.1 + index * 1.6, z: 2.62 };
 }
 
 function paintGuestMood(guest) {
@@ -2593,7 +2566,7 @@ function bootCafe() {
   progress = loadProgress();
   TBR.ensureRecords(progress);
   applyPatienceScale(patienceScale);
-  playerGroup.position.set(8.0, 0, -1.7);
+  playerGroup.position.set(10.2, 0, -4.55);
   revealUnlockedStations();
   document.getElementById('unlockOk').addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -2898,8 +2871,8 @@ function updateFollow(dt) {
   viewSize = viewNow;
   const lim = zoomLimits(aspectNow, portrait);
   const closeness = lim.far > lim.close ? (lim.far - viewNow) / (lim.far - lim.close) : 1;
-  const focusX = portrait ? 2.6 : 0.8;
-  const focusZ = portrait ? -3.15 : -2.4;
+  const focusX = portrait ? 2.2 : -1.2;
+  const focusZ = portrait ? -4.4 : -3.6;
   const playerZ = playerGroup.position.z + (portrait ? -0.35 : 0);
   const desiredX = focusX + (playerGroup.position.x - focusX) * closeness + lookShift.x;
   const desiredZ = focusZ + (playerZ - focusZ) * closeness + lookShift.z;
