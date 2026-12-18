@@ -10,18 +10,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --tim-red: #c8102e;
-    --tim-red-dark: #8e0c22;
+    --tim-red: #e21836;
+    --tim-red-dark: #9d1024;
     --tim-brown: #6f3b22;
     --tim-ink: #4a2818;
     --tim-gold: #f5b942;
     --tim-cream: #fff6ea;
+    --tim-caramel: #e7b56a;
     --font: "Fredoka", "Trebuchet MS", "Segoe UI Rounded", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   html, body { width: 100%; height: 100%; }
   body {
-    background: #d5d8dc;
+    background: #f6d7a8;
     font-family: var(--font);
     color: var(--tim-ink);
     width: 100vw;
@@ -31,52 +32,97 @@
     position: relative;
     touch-action: none;
   }
-
-  #canvas-container {
+  #app {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .top-dock {
+    position: relative;
+    z-index: 12;
+    flex: 0 0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
+    background:
+      linear-gradient(180deg, #fff9f1 0%, #ffe7c2 100%);
+    border-bottom: 4px solid var(--tim-red);
+    box-shadow: 0 4px 0 rgba(157, 16, 36, 0.12);
+  }
+  #stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #f3c98a;
+  }
+  #canvas-container {
     position: absolute;
-    top: 0; left: 0;
+    inset: 0;
     z-index: 1;
     touch-action: none;
   }
-  .zoom-hud {
-    position: absolute;
-    right: calc(18px + env(safe-area-inset-right));
-    top: 42%;
-    transform: translateY(-50%);
+  #canvas-container canvas { width: 100%; height: 100%; display: block; }
+  .control-deck {
+    position: relative;
     z-index: 12;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+    background: linear-gradient(180deg, #fff4e2, #f6d7a8);
+    border-top: 4px solid #fff;
+    box-shadow: 0 -4px 0 rgba(157, 16, 36, 0.08);
+  }
+  .deck-mid {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .zoom-hud {
+    position: static;
+    transform: none;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
     pointer-events: auto;
   }
   .zoom-btn {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
     border: 3px solid #fff;
-    background: linear-gradient(#fffdf9, #ffe7bf);
-    box-shadow: 0 4px 0 #e7c08a;
+    background: linear-gradient(#fffdf9, #ffe3a8);
+    box-shadow: 0 3px 0 #e0a85a;
     font-family: var(--font);
     font-weight: 700;
-    font-size: 26px;
+    font-size: 22px;
     line-height: 1;
     color: var(--tim-ink);
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
   }
-  .zoom-btn:active { transform: translateY(3px); }
-  #flash {
+  .zoom-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #e0a85a; }
+  #flash, #okflash {
     position: absolute;
     inset: 0;
-    background: rgba(200, 16, 46, 0.42);
     opacity: 0;
     pointer-events: none;
-    z-index: 12;
+    z-index: 6;
   }
+  #flash { background: rgba(226, 24, 54, 0.38); }
+  #okflash { background: radial-gradient(circle at 50% 60%, rgba(255, 224, 138, 0.55), rgba(255, 244, 220, 0)); }
   #flash.on { animation: mistakeFlash 0.42s ease; }
+  #okflash.on { animation: okFlash 0.38s ease; }
+  @keyframes okFlash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
   @keyframes mistakeFlash { 0% { opacity: 0.72; } 100% { opacity: 0; } }
   #canvas-container.shake { animation: screenShake 0.38s linear; }
   @keyframes screenShake {
@@ -88,35 +134,34 @@
   }
 
   .hud-top {
-    position: absolute;
-    top: calc(10px + env(safe-area-inset-top));
-    left: calc(12px + env(safe-area-inset-left));
-    right: calc(12px + env(safe-area-inset-right));
+    position: relative;
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
     z-index: 10;
     pointer-events: none;
   }
+  .brand-short { display: none; }
   .brand-lockup { display: flex; align-items: center; gap: 8px; }
   .hud-badge, .hud-brand, .icon-btn, .use-btn, .active-ticket, .held-item-card, .interaction-prompt {
     font-family: var(--font);
   }
   .hud-badge {
-    background: linear-gradient(#fffdf9, #fff1d6);
+    background: linear-gradient(#fffdf9, #ffe9c2);
     border: 3px solid #fff;
     color: var(--tim-ink);
-    padding: 7px 12px;
+    padding: 4px 8px;
     border-radius: 999px;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    box-shadow: 0 4px 0 #e7c08a, 0 8px 14px rgba(90, 40, 10, 0.12);
-    min-height: 42px;
+    gap: 4px;
+    box-shadow: 0 3px 0 #e7b56a;
+    min-height: 36px;
+    flex: 0 0 auto;
   }
   .hud-badge b { font-weight: 700; }
   .order-clock {
@@ -125,48 +170,62 @@
     min-width: 92px;
     font-size: 13px;
   }
-  .order-clock b { font-size: 26px; color: #ffe08a; letter-spacing: 0.5px; }
+  .order-clock b { font-size: 16px; color: #ffe08a; letter-spacing: 0.5px; }
   .settings-panel {
     position: absolute;
-    top: calc(72px + env(safe-area-inset-top));
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(300px, calc(100vw - 96px));
-    z-index: 16;
-    background: linear-gradient(#fffdfb, #fff3df);
+    top: calc(100% - 6px);
+    right: calc(8px + env(safe-area-inset-right));
+    left: auto;
+    transform: none;
+    width: min(300px, calc(100vw - 24px));
+    z-index: 30;
+    background: linear-gradient(#fffdfb, #fff1d4);
     border: 4px solid #fff;
     border-radius: 22px;
     padding: 14px 14px 12px;
-    box-shadow: 0 6px 0 #e8b56a, 0 16px 28px rgba(20, 22, 26, 0.18);
+    box-shadow: 0 6px 0 #e8b56a, 0 16px 28px rgba(74, 40, 24, 0.22);
     pointer-events: auto;
   }
   .settings-panel h2 { font-size: 18px; margin-bottom: 8px; }
-  #patienceSlider { width: 100%; accent-color: #c8102e; height: 28px; pointer-events: auto; }
+  #patienceSlider { width: 100%; accent-color: var(--tim-red); height: 36px; pointer-events: auto; }
   #patienceReadout { font-weight: 700; font-size: 15px; margin-top: 6px; line-height: 1.35; }
   .settings-check {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 14px;
+    margin-top: 10px;
+    min-height: 44px;
     font-weight: 700;
     font-size: 15px;
     cursor: pointer;
   }
-  .settings-check input { width: 22px; height: 22px; accent-color: #c8102e; pointer-events: auto; }
-  .stat-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .settings-check input { width: 28px; height: 28px; accent-color: var(--tim-red); pointer-events: auto; }
+  .stat-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    overflow-x: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    scrollbar-width: none;
+  }
+  .stat-row::-webkit-scrollbar { display: none; }
   .hud-brand {
-    background: linear-gradient(#e31b3c, var(--tim-red));
+    background: linear-gradient(#ff4d68, var(--tim-red));
     color: white;
     font-weight: 700;
     letter-spacing: 0.2px;
-    padding: 8px 16px;
+    padding: 6px 12px;
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 15px;
     border: 3px solid #fff;
-    box-shadow: 0 4px 0 var(--tim-red-dark);
-    min-height: 42px;
+    box-shadow: 0 3px 0 var(--tim-red-dark);
+    min-height: 40px;
     display: flex;
     align-items: center;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   .icon-btn, .use-btn {
     pointer-events: auto;
@@ -175,27 +234,32 @@
     font-weight: 700;
   }
   .icon-btn {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: linear-gradient(#fffdf9, #ffe7bf);
-    box-shadow: 0 4px 0 #e7c08a;
+    background: linear-gradient(#fffdf9, #ffe3a8);
+    box-shadow: 0 3px 0 #e0a85a;
     font-size: 20px;
+    flex: 0 0 auto;
   }
   .icon-btn:active, .use-btn:active { transform: translateY(3px); }
 
   .active-ticket {
-    position: absolute;
-    top: 78px;
-    left: calc(12px + env(safe-area-inset-left));
-    background: linear-gradient(#fffdfb, #fff3df);
-    border: 4px solid #fff;
-    border-radius: 26px;
-    padding: 12px 14px 12px;
-    width: min(340px, calc(100vw - 24px));
-    max-height: calc(100dvh - 96px);
-    overflow-y: auto;
-    box-shadow: 0 6px 0 #e8b56a, 0 14px 24px rgba(90, 40, 10, 0.16);
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    margin-top: 8px;
+    background: linear-gradient(#fffdfb, #fff6e4);
+    border: 3px solid #fff;
+    border-left: 7px solid var(--tim-red);
+    border-radius: 16px;
+    padding: 6px 10px 6px;
+    box-shadow: 0 3px 0 #e8b56a;
     z-index: 10;
     pointer-events: none;
   }
@@ -205,39 +269,121 @@
     50% { transform: scale(1.04); }
     100% { transform: scale(1); }
   }
-  .ticket-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--tim-red);
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
+  .ticket-kicker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
   }
-  .ticket-name { font-size: 22px; font-weight: 700; color: var(--tim-ink); margin: 2px 0 6px; line-height: 1.15; }
-  .ticket-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 4px; }
-  .ticket-stars { color: #e39b14; letter-spacing: 1px; font-size: 16px; font-weight: 700; }
+  .ticket-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--tim-red);
+    letter-spacing: 0.4px;
+    border-radius: 999px;
+    padding: 2px 7px;
+    flex: 0 0 auto;
+  }
+  .ticket-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--tim-ink);
+    margin: 0;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .ticket-meta { display: contents; }
+  .ticket-stars { color: #e39b14; letter-spacing: 0.5px; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
   .hint-badge {
     background: #ffe1ea;
     color: var(--tim-red-dark);
     border-radius: 999px;
     padding: 2px 8px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
+    flex: 0 0 auto;
   }
-  .mastery-track { height: 8px; background: #f3ddc0; border-radius: 999px; overflow: hidden; margin-bottom: 6px; border: 2px solid #fff; }
+  .ticket-now {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--tim-red-dark);
+    line-height: 1.15;
+    margin: 3px 0 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ticket-now::before {
+    content: "NOW";
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--tim-red);
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 0.6px;
+    vertical-align: 2px;
+  }
+  .ticket-now.step-go { animation: stepGo 0.38s ease; }
+  @keyframes stepGo {
+    0% { transform: scale(0.96); }
+    45% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .mastery-track { height: 6px; background: #f3ddc0; border-radius: 999px; overflow: hidden; margin: 2px 0 4px; border: 2px solid #fff; }
   .mastery-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffe08a, #e39b14); }
-  .ticket-steps { font-size: 14px; color: #6a4632; line-height: 1.4; font-weight: 500; white-space: pre-line; }
-  .ticket-icons { display: none; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .ticket-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    pointer-events: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .ticket-scroll::-webkit-scrollbar { display: none; }
+  .ticket-steps {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    font-size: 12px;
+    color: #6a4632;
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .step-chip {
+    flex: 0 0 auto;
+    background: #fff;
+    border: 2px solid #f0d2a8;
+    border-radius: 999px;
+    padding: 5px 8px;
+    color: #6a4632;
+  }
+  .step-chip.is-now, .ticket-icons span.is-now {
+    background: var(--tim-red);
+    color: #fff;
+    border-color: #fff6ea;
+  }
+  .ticket-icons { display: none; flex-wrap: nowrap; gap: 6px; }
   .ticket-icons span {
-    width: 36px; height: 36px; border-radius: 12px;
+    width: 32px; height: 32px; border-radius: 10px;
     background: #fff; border: 2px solid #f0d7b0;
-    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    flex: 0 0 auto;
   }
   .patience-bar {
     width: 100%;
-    height: 12px;
+    height: 8px;
     background: #f3ddc0;
     border-radius: 999px;
-    margin-top: 10px;
+    margin-top: 6px;
     overflow: hidden;
     border: 2px solid #fff;
   }
@@ -250,18 +396,21 @@
   }
 
   .hud-bottom {
-    position: absolute;
-    bottom: calc(18px + env(safe-area-inset-bottom));
-    left: 140px;
-    right: 120px;
+    position: static;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
     z-index: 10;
     pointer-events: none;
   }
-  .prompt-row { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+  .prompt-row { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; min-width: 0; width: 100%; }
   .step-ring { width: 46px; height: 46px; flex: 0 0 auto; filter: drop-shadow(0 3px 0 rgba(111, 59, 34, 0.18)); }
   .ring-track { fill: none; stroke: #fff; stroke-width: 5; }
   .ring-value {
@@ -275,36 +424,50 @@
     stroke-dashoffset: 100.5;
   }
   .interaction-prompt {
-    background: linear-gradient(#fffdf9, #fff0d0);
+    background: linear-gradient(#fffdf9, #ffe7b8);
     border: 3px solid #fff;
     color: var(--tim-ink);
-    padding: 10px 16px;
+    padding: 6px 12px;
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
-    box-shadow: 0 4px 0 #e7c08a;
+    box-shadow: 0 3px 0 #e7b56a;
     display: none;
     animation: pulse 1s infinite alternate;
     text-align: center;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
 
   .held-item-card {
     background: linear-gradient(#fffdfb, #fff1d8);
     border: 3px solid #fff;
-    border-radius: 20px;
-    padding: 8px 14px;
+    border-radius: 14px;
+    padding: 4px 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 0 #e7c08a;
-    font-size: 14px;
+    gap: 6px;
+    box-shadow: 0 3px 0 #e7b56a;
+    font-size: 12px;
     font-weight: 600;
     color: var(--tim-ink);
+    width: 100%;
     max-width: 100%;
-    flex-wrap: wrap;
+    min-width: 0;
+    flex-wrap: nowrap;
     justify-content: center;
+    overflow: hidden;
   }
+  #heldItemTitle, .held-tag {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .held-tag { flex: 0 1 auto; max-width: 42%; }
   .held-tag {
     background: #ffe1ea;
     padding: 4px 8px;
@@ -315,38 +478,46 @@
   }
 
   .toast-alert {
-    position: absolute;
-    top: 18px;
-    left: 50%;
-    transform: translateX(-50%);
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    top: auto;
+    transform: none;
+    margin-top: 6px;
     background: var(--tim-red);
     color: white;
-    padding: 12px 18px;
-    border-radius: 22px;
+    padding: 8px 12px;
+    border-radius: 14px;
     border: 3px solid #fff;
     font-weight: 700;
-    font-size: 15px;
-    box-shadow: 0 5px 0 var(--tim-red-dark);
-    z-index: 20;
+    font-size: 14px;
+    box-shadow: 0 3px 0 var(--tim-red-dark);
+    z-index: 24;
     display: none;
     text-align: center;
-    max-width: min(520px, 92vw);
-    line-height: 1.3;
+    max-width: none;
+    line-height: 1.25;
+    pointer-events: none;
   }
   .toast-alert.success { background: #1faa62; box-shadow: 0 5px 0 #127a43; }
   .toast-alert.soft { background: #e39b14; box-shadow: 0 5px 0 #a56d0c; }
   #choicePanel {
     position: absolute;
-    left: 50%;
-    bottom: calc(128px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    width: min(560px, calc(100vw - 24px));
-    z-index: 24;
-    background: linear-gradient(#fffdfb, #fff3df);
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    top: auto;
+    transform: none;
+    width: auto;
+    max-height: min(240px, 46%);
+    overflow: auto;
+    z-index: 8;
+    background: linear-gradient(#fffdfb, #fff1d4);
     border: 4px solid #fff;
-    border-radius: 22px;
-    padding: 10px 10px 12px;
-    box-shadow: 0 6px 0 #e8b56a, 0 16px 28px rgba(90, 40, 10, 0.16);
+    border-radius: 20px;
+    padding: 8px 8px 10px;
+    box-shadow: 0 6px 0 #e8b56a, 0 16px 28px rgba(74, 40, 24, 0.2);
     pointer-events: auto;
   }
   #choiceTitle { text-align: center; font-weight: 700; margin-bottom: 8px; }
@@ -356,14 +527,17 @@
     border: 3px solid #fff;
     background: linear-gradient(#fffdfb, #ffe7c2);
     border-radius: 999px;
-    padding: 8px 12px;
+    padding: 8px 14px;
+    min-height: 44px;
     font-family: var(--font);
     font-weight: 700;
     color: var(--tim-ink);
-    box-shadow: 0 3px 0 #e7c08a;
-    font-size: 14px;
+    box-shadow: 0 3px 0 #e7b56a;
+    font-size: 15px;
     cursor: pointer;
+    touch-action: manipulation;
   }
+  .choice-btn:active { transform: translateY(2px); }
   #unlockOverlay {
     position: absolute;
     inset: 0;
@@ -400,55 +574,61 @@
   }
 
   .joystick-zone {
-    position: absolute;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    left: calc(14px + env(safe-area-inset-left));
-    width: 118px;
-    height: 118px;
-    background: rgba(255, 250, 244, 0.86);
-    border: 4px solid rgba(200, 16, 46, 0.72);
+    position: relative;
+    bottom: auto;
+    left: auto;
+    width: 92px;
+    height: 92px;
+    flex: 0 0 auto;
+    background: rgba(255, 250, 244, 0.92);
+    border: 4px solid rgba(226, 24, 54, 0.85);
     border-radius: 50%;
     z-index: 11;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 6px 0 rgba(111, 59, 34, 0.16), inset 0 0 0 10px rgba(255, 228, 196, 0.95);
+    box-shadow: 0 4px 0 rgba(157, 16, 36, 0.18), inset 0 0 0 8px rgba(255, 214, 160, 0.95);
     touch-action: none;
   }
   .joystick-knob {
-    width: 52px;
-    height: 52px;
+    width: 44px;
+    height: 44px;
     background: radial-gradient(circle at 35% 30%, #ffffff, #ffd98a);
     border: 3px solid #fff;
     border-radius: 50%;
-    box-shadow: 0 4px 0 #e0b15f;
+    box-shadow: 0 3px 0 #e0b15f;
     position: absolute;
   }
   .use-btn {
-    position: absolute;
-    right: calc(14px + env(safe-area-inset-right));
-    bottom: calc(28px + env(safe-area-inset-bottom));
-    width: 86px;
-    height: 86px;
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 auto;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #ff617c, #c8102e 62%, #9d0d24);
+    background: radial-gradient(circle at 35% 28%, #ff8b9e, #e21836 58%, #9d1024);
     color: white;
-    font-size: 18px;
+    font-size: 16px;
     letter-spacing: 0.4px;
-    box-shadow: 0 6px 0 #7d1024;
+    box-shadow: 0 5px 0 #7a1022, inset 0 -4px 0 rgba(0, 0, 0, 0.12);
     z-index: 11;
+    touch-action: manipulation;
   }
   .controls-help {
     position: static;
-    margin-top: 8px;
+    margin-top: 4px;
     background: transparent;
     color: #8a5a40;
     padding: 0;
     border: 0;
     font-size: 12px;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.25;
     transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .combo-pop {
     position: absolute;
@@ -505,55 +685,24 @@
   }
 
   @media (max-width: 860px), (max-aspect-ratio: 4/5) {
-    .hud-top { flex-direction: column; align-items: stretch; gap: 8px; }
-    .brand-lockup { justify-content: space-between; }
-    .stat-row { justify-content: stretch; }
-    .stat-row .hud-badge { flex: 1; min-width: 0; padding: 6px 6px; font-size: 14px; }
-    .active-ticket {
-      top: auto;
-      bottom: calc(120px + env(safe-area-inset-bottom));
-      left: 10px;
-      right: 10px;
-      width: auto;
-    }
-    .ticket-name { font-size: 17px; line-height: 1.12; }
-    .ticket-steps { font-size: 13px; line-height: 1.28; }
-    .controls-help { font-size: 11px; line-height: 1.25; margin-top: 6px; }
-    .active-ticket {
-      right: 64px;
-      max-height: calc(100dvh - 168px - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-      pointer-events: auto;
-    }
-    .hud-bottom {
-      left: 12px;
-      right: 12px;
-      top: calc(112px + env(safe-area-inset-top));
-      bottom: auto;
-    }
-    #choicePanel {
-      top: calc(108px + env(safe-area-inset-top));
-      bottom: auto;
-      max-height: 46vh;
-      overflow: auto;
-    }
-    .toast-alert { top: calc(118px + env(safe-area-inset-top)); }
-    .zoom-hud {
-      top: calc(168px + env(safe-area-inset-top));
-      transform: none;
-      right: calc(10px + env(safe-area-inset-right));
-    }
-    .zoom-btn { width: 46px; height: 46px; font-size: 24px; }
-    .order-clock { min-width: 72px; padding: 4px 8px; }
-    .order-clock b { font-size: 20px; }
-    .settings-panel {
-      top: calc(118px + env(safe-area-inset-top));
-      left: calc(12px + env(safe-area-inset-left));
-      transform: none;
-      width: min(250px, calc(100vw - 80px));
-    }
-    .use-btn { width: 78px; height: 78px; }
-    .joystick-zone { width: 108px; height: 108px; }
+    .brand-full { display: none; }
+    .brand-short { display: inline; }
+    .hud-brand { padding: 6px 10px; font-size: 14px; }
+    .hud-badge { padding: 3px 6px; font-size: 13px; min-height: 34px; }
+    .order-clock { min-width: 0; padding: 3px 7px; }
+    .order-clock b { font-size: 15px; }
+    .step-ring { width: 36px; height: 36px; }
+    .interaction-prompt { font-size: 13px; padding: 6px 10px; }
+    .ticket-now { font-size: 16px; }
+    .ticket-name { font-size: 13px; }
+    .controls-help { font-size: 11px; }
+    .joystick-zone { width: 84px; height: 84px; }
+    .joystick-knob { width: 40px; height: 40px; }
+    .use-btn { width: 70px; height: 70px; font-size: 15px; }
+    .zoom-btn { width: 44px; height: 44px; font-size: 22px; }
+    .held-tag { display: none; }
     .combo-pop { font-size: 36px; -webkit-text-stroke-width: 6px; }
+    .settings-panel { width: min(260px, calc(100vw - 20px)); }
   }
 </style>
 <script src="three.min.js"></script>
@@ -561,41 +710,41 @@
 <script src="game-rules.js"></script>
 </head>
 <body>
-
-<div id="canvas-container"></div>
-<div id="flash"></div>
-<div id="boot-error"></div>
-
+<div id="app">
+<header class="top-dock">
 <div class="hud-top">
   <div class="brand-lockup">
-    <div class="hud-brand">☕ Tim Hortons</div>
+    <div class="hud-brand"><span class="brand-mark">☕</span> <span class="brand-full">Tim Hortons</span><span class="brand-short">Tims</span></div>
     <button type="button" id="muteBtn" class="icon-btn" aria-label="Mute sounds" aria-pressed="false">🔊</button>
     <button type="button" id="settingsBtn" class="icon-btn" aria-label="Guest patience" aria-expanded="false">⚙</button>
   </div>
   <div class="stat-row">
     <div class="hud-badge" title="Score">⭐ <b id="scoreVal">0</b></div>
     <div class="hud-badge" title="Streak">🔥 <b id="streakVal">0</b></div>
-    <div class="hud-badge order-clock" title="Time left on this cup">CUP <b id="timerVal">0:35</b></div>
+    <div class="hud-badge order-clock" title="Time left on this cup">⏱ <b id="timerVal">0:35</b></div>
     <div class="hud-badge" id="driveBadge" title="Drive-thru cars">🚗 <b id="driveCount">0</b></div>
     <div class="hud-badge" title="Revenue">💵 $<b id="revenueVal">0</b></div>
   </div>
 </div>
 
 <div class="active-ticket" id="ticketCard">
-  <div class="ticket-label">Order #<span id="ticketId">1</span></div>
-  <div class="ticket-name" id="ticketTitle">Taking the next order</div>
-  <div class="ticket-meta">
+  <div class="ticket-kicker">
+    <div class="ticket-label">#<span id="ticketId">1</span></div>
+    <div class="ticket-name" id="ticketTitle">Taking the next order</div>
     <span class="ticket-stars" id="ticketStars">☆☆☆☆☆</span>
     <span class="hint-badge" id="hintBadge">Build card</span>
   </div>
+  <div class="ticket-now" id="ticketNow">Taking the next order</div>
   <div class="mastery-track"><div class="mastery-fill" id="masteryMeter"></div></div>
-  <div class="ticket-steps" id="ticketSteps"></div>
-  <div class="ticket-icons" id="ticketIcons"></div>
+  <div class="ticket-scroll">
+    <div class="ticket-steps" id="ticketSteps"></div>
+    <div class="ticket-icons" id="ticketIcons"></div>
+  </div>
   <div class="patience-bar">
     <div class="patience-fill" id="patienceFill"></div>
   </div>
   <div class="controls-help">
-    Walk with the stick, WASD, or a tap on the floor. Stand in the right ring and it runs. USE tries the station you are on.
+    Tap a station, or tap the floor to walk. Stand in the glowing ring.
   </div>
 </div>
 
@@ -606,9 +755,46 @@
   <label class="settings-check"><input id="showLabels" type="checkbox"> Show all labels</label>
 </div>
 <div class="toast-alert" id="toastAlert">Wrong sequence! Check build card.</div>
-<div id="choicePanel" style="display:none">
-  <div id="choiceTitle">Pick one</div>
-  <div id="choiceGrid"></div>
+</header>
+
+<div id="stage">
+  <div id="canvas-container"></div>
+  <div id="flash"></div>
+  <div id="okflash"></div>
+  <div id="boot-error"></div>
+  <div id="choicePanel" style="display:none">
+    <div id="choiceTitle">Pick one</div>
+    <div id="choiceGrid"></div>
+  </div>
+</div>
+
+<footer class="control-deck">
+  <div class="joystick-zone" id="joystickZone">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+  <div class="deck-mid">
+    <div class="hud-bottom">
+      <div class="prompt-row">
+        <svg id="stepRingWrap" class="step-ring" viewBox="0 0 40 40" style="display:none" aria-hidden="true">
+          <circle class="ring-track" cx="20" cy="20" r="16"></circle>
+          <circle id="stepRing" class="ring-value" cx="20" cy="20" r="16"></circle>
+        </svg>
+        <div class="interaction-prompt" id="promptText">WALK TO A GLOWING RING</div>
+      </div>
+      <div class="held-item-card" id="heldCard" style="display:none;">
+        <span>Holding</span>
+        <span id="heldItemTitle" style="color:var(--tim-red);">Empty Hands</span>
+        <span class="held-tag" id="heldStatusTag">Stand near Cups</span>
+      </div>
+    </div>
+    <div id="zoomHud" class="zoom-hud">
+      <button type="button" id="zoomIn" class="zoom-btn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomOut" class="zoom-btn" aria-label="Zoom out">−</button>
+      <button type="button" id="zoomFit" class="zoom-btn" aria-label="Show the whole store">⤢</button>
+    </div>
+  </div>
+  <button type="button" id="useBtn" class="use-btn">USE</button>
+</footer>
 </div>
 <div id="unlockOverlay">
   <div class="unlock-card">
@@ -620,36 +806,11 @@
 </div>
 <div class="combo-pop" id="comboPop"></div>
 
-<div class="hud-bottom">
-  <div class="prompt-row">
-    <svg id="stepRingWrap" class="step-ring" viewBox="0 0 40 40" style="display:none" aria-hidden="true">
-      <circle class="ring-track" cx="20" cy="20" r="16"></circle>
-      <circle id="stepRing" class="ring-value" cx="20" cy="20" r="16"></circle>
-    </svg>
-    <div class="interaction-prompt" id="promptText">WALK TO A GLOWING RING</div>
-  </div>
-  <div class="held-item-card" id="heldCard" style="display:none;">
-    <span>Holding</span>
-    <span id="heldItemTitle" style="color:var(--tim-red);">Empty Hands</span>
-    <span class="held-tag" id="heldStatusTag">Stand near Cups</span>
-  </div>
-</div>
-
-<div class="joystick-zone" id="joystickZone">
-  <div class="joystick-knob" id="joystickKnob"></div>
-</div>
-<div id="zoomHud" class="zoom-hud">
-  <button type="button" id="zoomIn" class="zoom-btn" aria-label="Zoom in">+</button>
-  <button type="button" id="zoomOut" class="zoom-btn" aria-label="Zoom out">−</button>
-  <button type="button" id="zoomFit" class="zoom-btn" aria-label="Show the whole store">⤢</button>
-</div>
-<button type="button" id="useBtn" class="use-btn">USE</button>
-
 <script>
 // --- Three.js Isometric Game Scene ---
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdfe3e6);
+scene.background = new THREE.Color(0xf6d7a8);
 
 // Isometric Camera. viewSize is updated for portrait in the resize handler.
 const aspect = window.innerWidth / window.innerHeight;
@@ -659,8 +820,8 @@ camera.position.set(20, 24, 20);
 camera.lookAt(0, 0, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
@@ -669,10 +830,13 @@ function lit(color) {
   return new THREE.MeshLambertMaterial({ color: color });
 }
 
-// Store light: bright, slightly cool, like the real cafes.
-scene.add(new THREE.HemisphereLight(0xf7f8fa, 0xc5c8cc, 0.72));
-scene.add(new THREE.AmbientLight(0xf4f5f7, 0.42));
-const dirLight = new THREE.DirectionalLight(0xfff8f0, 0.72);
+// Warm café light. Intensities stay under a full clip so wood, cream, and red stay saturated.
+scene.add(new THREE.HemisphereLight(0xfff4e2, 0xe7b57a, 0.38));
+scene.add(new THREE.AmbientLight(0xffefd6, 0.24));
+const dirLight = new THREE.DirectionalLight(0xfff8ee, 0.5);
+const warmFill = new THREE.DirectionalLight(0xffb089, 0.16);
+warmFill.position.set(-10, 8, -6);
+scene.add(warmFill);
 dirLight.position.set(10, 24, 14);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.width = 1024;
@@ -704,11 +868,10 @@ floorCanvas.height = 256;
 const fctx = floorCanvas.getContext('2d');
 const tilePx = 128;
 const grout = 5;
-// Lambert lights on this floor sum past 1 and clip, so these albedos are
-// darker than the tiles should look. On screen they land near white and #E4E6E9.
-const floorLight = '#f7f8f9';
-const floorShade = '#85888d';
-const floorGrout = '#6e7378';
+// Subtle warm checker. Albedo is close to the on-screen cream and taupe because the lights no longer blow the floor out.
+const floorLight = '#f4eee4';
+const floorShade = '#cbbfae';
+const floorGrout = '#b7a894';
 for (let row = 0; row < 2; row++) {
   for (let col = 0; col < 2; col++) {
     const x = col * tilePx;
@@ -737,7 +900,7 @@ floor.position.set(0, 0, -1.2);
 floor.receiveShadow = true;
 scene.add(floor);
 
-const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 16), lit(0x9aa0a6));
+const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 16), lit(0x8e98a0));
 lane.rotation.x = -Math.PI / 2;
 lane.position.set(-19.2, 0.01, -2.4);
 lane.receiveShadow = true;
@@ -766,20 +929,20 @@ function addPart(parent, geo, material, x, y, z) {
   return mesh;
 }
 
-const WOOD = 0xc4a06a;
-const WOOD_DARK = 0x8d6a43;
-const CHAR = 0x2a2c31;
-const STEEL = 0xd5d8dc;
+const WOOD = 0xd4924a;
+const WOOD_DARK = 0x8a542c;
+const CHAR = 0x2a2420;
+const STEEL = 0xe7eef3;
 const TOP = 0.94;
 
 function counterRun(x, z, w, d, guestFace) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   addPart(g, new THREE.BoxGeometry(w, 0.78, d), lit(WOOD), 0, 0.46, 0);
-  addPart(g, new THREE.BoxGeometry(w, 0.1, d + 0.06), lit(0xf3f1ec), 0, 0.88, 0);
+  addPart(g, new THREE.BoxGeometry(w, 0.1, d + 0.06), lit(0xfff6ea), 0, 0.88, 0);
   addPart(g, new THREE.BoxGeometry(w, 0.08, d + 0.02), lit(CHAR), 0, 0.08, 0);
   if (guestFace) {
-    addPart(g, new THREE.BoxGeometry(w, 0.12, 0.08), lit(0xc8102e), 0, 0.62, d / 2 + 0.02);
+    addPart(g, new THREE.BoxGeometry(w, 0.16, 0.08), lit(0xe21836), 0, 0.64, d / 2 + 0.02);
   }
   addPart(g, new THREE.BoxGeometry(w - 0.2, 0.46, 0.06), lit(WOOD_DARK), 0, 0.42, (guestFace ? 1 : -1) * (d / 2 - 0.02));
   scene.add(g);
@@ -788,14 +951,12 @@ function counterRun(x, z, w, d, guestFace) {
 }
 
 // Front service counter: guests order on the near side, crew works the far side.
-counterRun(1.2, 1.2, 24.4, 1.5, true);
-// Centre beverage line.
-counterRun(-0.4, -3.9, 26.2, 1.5, false);
-// Back brewer line against the wall.
-counterRun(0.6, -7.15, 24, 1.35, false);
+counterRun(0.4, 1.2, 26.4, 1.5, true);
+// Back counter under the Tim Hortons sign. The aisle in front of it stays open.
+counterRun(0.15, -7.15, 28.6, 1.35, false);
 
 // Walls: white, with subway tile behind the brewers.
-const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 5.6, 0.28), lit(0xf7f8f9));
+const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 5.6, 0.28), lit(0xfff3e4));
 backWall.position.set(0, 2.8, -8.35);
 backWall.receiveShadow = true;
 scene.add(backWall);
@@ -804,9 +965,9 @@ const tileCanvas = document.createElement('canvas');
 tileCanvas.width = 64;
 tileCanvas.height = 96;
 const tctx = tileCanvas.getContext('2d');
-tctx.fillStyle = '#b7bbb8';
+tctx.fillStyle = '#c4b09a';
 tctx.fillRect(0, 0, 64, 96);
-tctx.fillStyle = '#f4f5f4';
+tctx.fillStyle = '#fff6ea';
 for (let row = 0; row < 4; row++) {
   const shift = row % 2 ? 16 : 0;
   for (let col = -1; col < 3; col++) {
@@ -822,7 +983,7 @@ tile.position.set(0.4, 2.15, -8.18);
 scene.add(tile);
 
 // West wall, the one the drive-thru window is set into. The east wall is open.
-const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 16), lit(0xf4f5f6));
+const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 16), lit(0xfff1e0));
 leftWall.position.set(-15.15, 2.8, -1.6);
 scene.add(leftWall);
 
@@ -831,8 +992,31 @@ const dtFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.7, 2.4), lit(CHAR));
 dtFrame.position.set(-15.02, 1.7, -4.1);
 scene.add(dtFrame);
 const dtGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), new THREE.MeshBasicMaterial({ color: 0xb9d7ea, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-const dtSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ color: 0xc8102e, side: THREE.DoubleSide }));
-dtSign.position.set(-14.95, 2.75, -4.1);
+const dtSignCanvas = document.createElement('canvas');
+dtSignCanvas.width = 512;
+dtSignCanvas.height = 160;
+function paintWindowSign() {
+  const c = dtSignCanvas.getContext('2d');
+  c.clearRect(0, 0, 512, 160);
+  c.fillStyle = '#e21836';
+  canvasRoundRect(c, 6, 8, 500, 144, 36);
+  c.fill();
+  c.strokeStyle = '#ffe08a';
+  c.lineWidth = 10;
+  canvasRoundRect(c, 16, 18, 480, 124, 28);
+  c.stroke();
+  c.fillStyle = '#fff8ee';
+  c.font = '700 72px Fredoka, Trebuchet MS, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('Window', 256, 82);
+  if (dtSignTex) dtSignTex.needsUpdate = true;
+}
+let dtSignTex = null;
+paintWindowSign();
+dtSignTex = new THREE.CanvasTexture(dtSignCanvas);
+const dtSign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.52), new THREE.MeshBasicMaterial({ map: dtSignTex, side: THREE.DoubleSide }));
+dtSign.position.set(-14.95, 2.85, -4.1);
 dtSign.rotation.y = Math.PI / 2;
 scene.add(dtSign);
 dtGlass.position.set(-14.9, 1.75, -4.1);
@@ -841,7 +1025,7 @@ scene.add(dtGlass);
 const dtTable = new THREE.Group();
 dtTable.position.set(-14.15, 0, -4.15);
 addPart(dtTable, new THREE.BoxGeometry(1.15, 0.72, 0.7), lit(WOOD), 0, 0.4, 0);
-addPart(dtTable, new THREE.BoxGeometry(1.25, 0.08, 0.8), lit(0xf3f1ec), 0, 0.78, 0);
+addPart(dtTable, new THREE.BoxGeometry(1.25, 0.08, 0.8), lit(0xfff6ea), 0, 0.78, 0);
 scene.add(dtTable);
 addBlock(-14.15, -4.15, 1.25, 0.85);
 
@@ -851,9 +1035,13 @@ signCanvas.height = 180;
 function paintSign() {
   const c = signCanvas.getContext('2d');
   c.clearRect(0, 0, 768, 180);
-  c.fillStyle = '#c8102e';
+  c.fillStyle = '#e21836';
   canvasRoundRect(c, 8, 8, 752, 164, 48);
   c.fill();
+  c.strokeStyle = '#ffe08a';
+  c.lineWidth = 10;
+  canvasRoundRect(c, 22, 20, 724, 140, 40);
+  c.stroke();
   c.fillStyle = '#fff8ee';
   c.font = '700 72px Fredoka, Trebuchet MS, sans-serif';
   c.textAlign = 'center';
@@ -867,18 +1055,18 @@ signTex = new THREE.CanvasTexture(signCanvas);
 const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 1.35), new THREE.MeshBasicMaterial({ map: signTex }));
 sign.position.set(0.4, 3.15, -8.08);
 scene.add(sign);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintSign);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { paintSign(); paintWindowSign(); });
 
 // Wood-slat ceiling accents over the crew aisle.
 for (let i = 0; i < 4; i++) {
-  const slat = new THREE.Mesh(new THREE.BoxGeometry(14, 0.06, 0.22), lit(i % 2 ? 0xb68958 : 0xc4a06a));
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(14, 0.06, 0.22), lit(i % 2 ? 0xc9843e : 0xe0a45a));
   slat.position.set(-1, 5.7, -7.4 + i * 0.36);
   scene.add(slat);
 }
 
-// Donut showcase on the guest side of the front counter.
+// Donut showcase sitting on the front counter, facing the guests.
 const caseGroup = new THREE.Group();
-caseGroup.position.set(-6.4, 0, 2.55);
+caseGroup.position.set(3.6, 0.9, 1.28);
 addPart(caseGroup, new THREE.BoxGeometry(3.4, 0.9, 1.15), lit(WOOD), 0, 0.5, 0);
 addPart(caseGroup, new THREE.BoxGeometry(3.2, 0.7, 0.08), new THREE.MeshLambertMaterial({ color: 0xd7e7f2, transparent: true, opacity: 0.45 }), 0, 1.15, 0.5);
 const donutColors = [0xc8102e, 0xf3d27a, 0x6b3a22, 0xe7a0b4, 0xf7f1e4, 0xc46a2f];
@@ -888,25 +1076,27 @@ donutColors.forEach((color, i) => {
 });
 scene.add(caseGroup);
 
-// --- Stations. pos is the aisle spot the crew stands on. machine is where the equipment sits. ---
-const AISLE = -2.55;
+// One back-counter line, east to west. Order is the shortest arrangement of
+// every playable build, with the iced-capp finish running straight to Pickup.
+// pos is where the crew stands. machine is where the equipment sits.
+const BACK = -5.85;
 const stations = [
-  { id: 'cups', name: 'Cups', color: 0xc8102e, pos: [-8.2, 0, -0.05], machine: [-8.2, 1.2], action: 'Grab a cup' },
-  { id: 'counter', name: 'Pickup', color: 0x2f9e44, pos: [3.4, 0, -0.05], machine: [3.4, 1.2], action: 'Hand to the guest' },
-  { id: 'javamix', name: 'Java Mix', color: 0x6b3a22, pos: [-12.2, 0, AISLE], machine: [-12.2, -3.9], action: 'Fill the machine' },
-  { id: 'blender', name: 'Whip', color: 0xe0a030, pos: [-10.0, 0, AISLE], machine: [-10.0, -3.9], action: 'Whip 15 seconds' },
-  { id: 'syrups', name: 'Syrup', color: 0x6b3a22, pos: [-7.6, 0, AISLE], machine: [-7.6, -3.9], action: 'Pump syrup' },
-  { id: 'topping', name: 'Topping', color: 0xf7f4ee, pos: [-5.6, 0, AISLE], machine: [-5.6, -3.9], action: 'Add whipped topping' },
-  { id: 'drizzle', name: 'Drizzle', color: 0xc68642, pos: [-3.8, 0, AISLE], machine: [-3.8, -3.9], action: 'Add drizzle' },
-  { id: 'lids', name: 'Lids', color: 0x9fd4ea, pos: [-1.8, 0, AISLE], machine: [-1.8, -3.9], action: 'Choose a lid' },
-  { id: 'dairy', name: 'Dairy', color: 0x22262c, pos: [0.4, 0, AISLE], machine: [0.4, -3.9], action: 'Add dairy' },
-  { id: 'stir', name: 'Stir', color: 0xc4a06a, pos: [2.4, 0, AISLE], machine: [2.4, -3.9], action: 'Stir the cup' },
-  { id: 'icedcoffee', name: 'Iced', color: 0x4a2818, pos: [4.6, 0, AISLE], machine: [4.6, -3.9], action: 'Pour iced coffee' },
-  { id: 'lemonade', name: 'Lemon', color: 0xf0c84a, pos: [6.8, 0, AISLE], machine: [6.8, -3.9], action: 'Pour lemonade', hidden: true },
-  { id: 'ice', name: 'Ice', color: 0xd5dde6, pos: [9.0, 0, AISLE], machine: [9.0, -3.9], action: 'Add ice' },
-  { id: 'sanitize', name: 'Sink', color: 0x8aa0a8, pos: [11.4, 0, AISLE], machine: [11.4, -3.9], action: 'Rinse the whipper' },
-  { id: 'window', name: 'Window', color: 0xc8102e, pos: [-13.9, 0, -2.55], machine: [-14.15, -4.15], action: 'Drive-thru window' },
-  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.5, 0, -1.4], machine: [13.5, -1.4], action: 'Start the cup over' }
+  { id: 'icedcoffee', name: 'Iced', color: 0x6a3418, pos: [11.61, 0, BACK], machine: [11.61, -7.15], action: 'Pour iced coffee' },
+  { id: 'stir', name: 'Stir', color: 0xd4924a, pos: [9.63, 0, BACK], machine: [9.63, -7.15], action: 'Stir the cup' },
+  { id: 'lemonade', name: 'Lemon', color: 0xffd23a, pos: [7.65, 0, BACK], machine: [7.65, -7.15], action: 'Pour lemonade', hidden: true },
+  { id: 'ice', name: 'Ice', color: 0x8fd4f5, pos: [5.67, 0, BACK], machine: [5.67, -7.15], action: 'Add ice' },
+  { id: 'cups', name: 'Cups', color: 0xe21836, pos: [3.69, 0, BACK], machine: [3.69, -7.15], action: 'Grab a cup' },
+  { id: 'dairy', name: 'Dairy', color: 0x243044, pos: [1.71, 0, BACK], machine: [1.71, -7.15], action: 'Add dairy' },
+  { id: 'syrups', name: 'Syrup', color: 0xd4532a, pos: [-0.27, 0, BACK], machine: [-0.27, -7.15], action: 'Pump syrup' },
+  { id: 'lids', name: 'Lids', color: 0x5ec4ef, pos: [-2.25, 0, BACK], machine: [-2.25, -7.15], action: 'Choose a lid' },
+  { id: 'javamix', name: 'Java Mix', color: 0x8a4b24, pos: [-4.23, 0, BACK], machine: [-4.23, -7.15], action: 'Fill the machine' },
+  { id: 'blender', name: 'Whip', color: 0xf5a524, pos: [-6.21, 0, BACK], machine: [-6.21, -7.15], action: 'Whip 15 seconds' },
+  { id: 'sanitize', name: 'Sink', color: 0x4aa3d8, pos: [-8.19, 0, BACK], machine: [-8.19, -7.15], action: 'Rinse the whipper' },
+  { id: 'topping', name: 'Topping', color: 0xfff6ea, pos: [-10.17, 0, BACK], machine: [-10.17, -7.15], action: 'Add whipped topping' },
+  { id: 'drizzle', name: 'Drizzle', color: 0xd4893a, pos: [-12.15, 0, BACK], machine: [-12.15, -7.15], action: 'Add drizzle' },
+  { id: 'counter', name: 'Pickup', color: 0x22c55e, pos: [-12.1, 0, 0.0], machine: [-12.1, 1.2], action: 'Hand to the guest' },
+  { id: 'window', name: 'Window', color: 0xe21836, pos: [-13.15, 0, -3.9], machine: [-14.15, -4.15], action: 'Drive-thru window' },
+  { id: 'trash', name: 'Trash', color: 0x3a3d44, pos: [13.5, 0, -4.35], machine: [13.5, -4.35], action: 'Start the cup over' }
 ];
 
 const labelRedraws = [];
@@ -956,15 +1146,15 @@ function addStationSign(group, body, st) {
   function paint() {
     const c = canvas.getContext('2d');
     c.clearRect(0, 0, 512, 128);
-    c.fillStyle = '#1c1e22';
+    c.fillStyle = '#3a2014';
     canvasRoundRect(c, 2, 4, 508, 120, 24);
     c.fill();
-    c.fillStyle = '#fffdf8';
+    c.fillStyle = '#fff8ee';
     canvasRoundRect(c, 8, 10, 496, 108, 18);
     c.fill();
-    c.fillStyle = '#c8102e';
-    c.fillRect(8, 18, 16, 92);
-    c.fillStyle = '#1c1e22';
+    c.fillStyle = '#e21836';
+    c.fillRect(8, 16, 18, 96);
+    c.fillStyle = '#3a2014';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let size = 64;
@@ -979,7 +1169,7 @@ function addStationSign(group, body, st) {
   paint();
   signRedraws.push(paint);
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.35, 0.34),
+    new THREE.PlaneGeometry(1.55, 0.4),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
   );
   group.updateMatrixWorld(true);
@@ -1020,7 +1210,7 @@ function outlined(g, w, h, d, x, y, z, color) {
 function buildStationBody(st, group) {
   const y = 0.98;
   if (st.id === 'cups') {
-    outlined(group, 0.7, 0.55, 0.5, 0, y + 0.2, 0, 0xc8102e);
+    outlined(group, 0.7, 0.55, 0.5, 0, y + 0.2, 0, 0xe21836);
     for (let i = 0; i < 4; i++) {
       addPart(group, new THREE.CylinderGeometry(0.13, 0.11, 0.12, 10), lit(0xfffdfb), -0.12 + (i % 2) * 0.24, y + 0.55 + Math.floor(i / 2) * 0.13, 0);
     }
@@ -1029,12 +1219,12 @@ function buildStationBody(st, group) {
   if (st.id === 'counter') {
     outlined(group, 0.55, 0.7, 0.4, -0.35, y + 0.32, 0, 0x2a2c31);
     box(group, 0.42, 0.28, 0.06, -0.35, y + 0.5, 0.22, 0x7ec8e3);
-    box(group, 0.7, 0.06, 0.55, 0.35, y + 0.04, 0, 0x2f9e44);
+    box(group, 0.7, 0.06, 0.55, 0.35, y + 0.04, 0, 0x22c55e);
     return;
   }
   if (st.id === 'javamix') {
     outlined(group, 1.35, 1.45, 0.7, 0, y + 0.7, 0, 0xf2f3f5);
-    box(group, 1.2, 0.16, 0.08, 0, y + 1.15, 0.36, 0xc8102e);
+    box(group, 1.2, 0.16, 0.08, 0, y + 1.15, 0.36, 0xe21836);
     box(group, 0.42, 0.55, 0.08, -0.28, y + 0.7, 0.36, 0x6b3a22);
     box(group, 0.42, 0.55, 0.08, 0.28, y + 0.7, 0.36, 0xc68642);
     addPart(group, new THREE.CylinderGeometry(0.16, 0.18, 0.22, 10), lit(0x2a2c31), -0.28, y + 1.5, 0);
@@ -1051,7 +1241,7 @@ function buildStationBody(st, group) {
   }
   if (st.id === 'syrups') {
     outlined(group, 1.15, 0.28, 0.42, 0, y + 0.1, 0, 0x2a2c31);
-    [0x6b3a22, 0xc8102e, 0xe0a030, 0xf3e27a, 0x4a2818].forEach((color, i) => {
+    [0x6b3a22, 0xe21836, 0xf5a524, 0xffe14a, 0x5c3318].forEach((color, i) => {
       const x = (i - 2) * 0.2;
       addPart(group, new THREE.CylinderGeometry(0.07, 0.08, 0.55, 8), lit(color), x, y + 0.48, 0);
       addPart(group, new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), lit(0xf7f7f7), x, y + 0.8, 0);
@@ -1060,7 +1250,7 @@ function buildStationBody(st, group) {
   }
   if (st.id === 'topping') {
     addPart(group, new THREE.CylinderGeometry(0.16, 0.18, 0.7, 10), lit(0xf7f4ee), 0, y + 0.4, 0);
-    addPart(group, new THREE.CylinderGeometry(0.08, 0.08, 0.16, 8), lit(0xc8102e), 0, y + 0.8, 0);
+    addPart(group, new THREE.CylinderGeometry(0.08, 0.08, 0.16, 8), lit(0xe21836), 0, y + 0.8, 0);
     addPart(group, new THREE.CylinderGeometry(0.03, 0.05, 0.28, 6), lit(0xd0d3d6), 0.12, y + 0.55, 0.1);
     return;
   }
@@ -1093,29 +1283,29 @@ function buildStationBody(st, group) {
   }
   if (st.id === 'icedcoffee') {
     outlined(group, 0.62, 1.35, 0.62, 0, y + 0.65, 0, 0xd5d8dc);
-    addPart(group, new THREE.CylinderGeometry(0.2, 0.22, 0.9, 12), lit(0x4a2818), 0, y + 0.7, 0.02);
+    addPart(group, new THREE.CylinderGeometry(0.2, 0.22, 0.9, 12), lit(0x5c2c14), 0, y + 0.7, 0.02);
     const tap = addPart(group, new THREE.CylinderGeometry(0.04, 0.05, 0.2, 8), lit(0x1c1e22), 0, y + 0.4, 0.32);
     tap.rotation.x = Math.PI / 2;
     return;
   }
   if (st.id === 'lemonade') {
     outlined(group, 0.48, 1.25, 0.48, 0, y + 0.6, 0, 0xd5d8dc);
-    addPart(group, new THREE.CylinderGeometry(0.15, 0.17, 0.8, 12), lit(0xf0c84a), 0, y + 0.65, 0.02);
+    addPart(group, new THREE.CylinderGeometry(0.15, 0.17, 0.8, 12), lit(0xffd23a), 0, y + 0.65, 0.02);
     const tap = addPart(group, new THREE.CylinderGeometry(0.035, 0.04, 0.18, 8), lit(0x1c1e22), 0, y + 0.38, 0.26);
     tap.rotation.x = Math.PI / 2;
     return;
   }
   if (st.id === 'ice') {
-    outlined(group, 1.05, 0.55, 0.7, 0, y + 0.26, 0, 0xd5d8dc);
+    outlined(group, 1.05, 0.55, 0.7, 0, y + 0.26, 0, 0xd7e7f4);
     [[-0.25, 0.1], [0.05, 0.16], [0.28, 0], [-0.05, -0.12]].forEach((spot) => {
-      box(group, 0.16, 0.12, 0.14, spot[0], y + 0.58, spot[1], 0xf7fbff);
+      box(group, 0.16, 0.12, 0.14, spot[0], y + 0.58, spot[1], 0xf4fbff);
     });
     return;
   }
   if (st.id === 'window') return;
   if (st.id === 'sanitize') {
     outlined(group, 0.95, 0.28, 0.6, 0, y + 0.12, 0, 0xc5cdd2);
-    box(group, 0.55, 0.12, 0.36, 0, y + 0.28, 0, 0x8fb4c4);
+    box(group, 0.55, 0.12, 0.36, 0, y + 0.28, 0, 0x5ec4ef);
     addPart(group, new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), lit(0xd5d8dc), 0.28, y + 0.5, 0);
     const spout = addPart(group, new THREE.CylinderGeometry(0.03, 0.03, 0.28, 8), lit(0xd5d8dc), 0.1, y + 0.62, 0);
     spout.rotation.z = Math.PI / 2;
@@ -1126,45 +1316,18 @@ function buildStationBody(st, group) {
 }
 
 function dressBackLine() {
-  function brewer(x, z, body, windowColor) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    outlined(g, 0.7, 1.15, 0.55, 0, 1.55, 0, body);
-    box(g, 0.4, 0.28, 0.06, 0, 1.7, 0.28, windowColor);
-    box(g, 0.5, 0.08, 0.5, 0, 2.15, 0, 0x1c1e22);
-    scene.add(g);
-  }
-  brewer(-6.5, -7.15, 0xd5d8dc, 0x6b3a22);
-  brewer(-4.6, -7.15, 0xc5c8cc, 0x3a2418);
-  const imix = new THREE.Group();
-  imix.position.set(-2.2, 0, -7.15);
-  outlined(imix, 0.85, 1.35, 0.6, 0, 1.65, 0, 0x2a2c31);
-  box(imix, 0.55, 0.4, 0.06, 0, 1.85, 0.32, 0xc8102e);
-  box(imix, 0.2, 0.12, 0.08, -0.16, 1.25, 0.32, 0xf3e27a);
-  box(imix, 0.2, 0.12, 0.08, 0.16, 1.25, 0.32, 0x6b3a22);
-  scene.add(imix);
-  const icedBrew = new THREE.Group();
-  icedBrew.position.set(0.6, 0, -7.15);
-  outlined(icedBrew, 0.7, 1.5, 0.6, 0, 1.72, 0, 0xe6e8ea);
-  addPart(icedBrew, new THREE.CylinderGeometry(0.18, 0.2, 0.7, 12), lit(0x4a2818), 0, 1.55, 0.05);
-  scene.add(icedBrew);
-  const sugar = new THREE.Group();
-  sugar.position.set(2.8, 0, -7.15);
-  outlined(sugar, 0.55, 0.7, 0.4, 0, 1.32, 0, 0xf7f4ee);
-  box(sugar, 0.4, 0.08, 0.08, 0, 1.55, 0.18, 0xc8102e);
-  scene.add(sugar);
-  const fridge = new THREE.Group();
-  fridge.position.set(5.2, 0, -7.15);
-  outlined(fridge, 1.1, 1.05, 0.6, 0, 1.5, 0, 0xd5d8dc);
-  box(fridge, 0.9, 0.7, 0.06, 0, 1.55, 0.3, 0xb9d4e4);
-  scene.add(fridge);
   const espresso = new THREE.Group();
-  espresso.position.set(8.4, 0, 1.2);
-  outlined(espresso, 1.3, 0.7, 0.55, 0, 1.32, 0, 0x1c1e22);
-  box(espresso, 0.7, 0.18, 0.06, 0, 1.55, 0.28, 0x9fd4ea);
-  addPart(espresso, new THREE.CylinderGeometry(0.1, 0.12, 0.28, 10), lit(0xd5d8dc), -0.28, 1.15, 0.2);
-  addPart(espresso, new THREE.CylinderGeometry(0.1, 0.12, 0.28, 10), lit(0xd5d8dc), 0.28, 1.15, 0.2);
+  espresso.position.set(13.15, 0, -7.15);
+  outlined(espresso, 1.15, 0.7, 0.5, 0, 1.22, 0, 0x1c1e22);
+  box(espresso, 0.62, 0.16, 0.06, 0, 1.42, 0.26, 0x9fd4ea);
+  addPart(espresso, new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10), lit(0xd5d8dc), -0.24, 1.05, 0.16);
+  addPart(espresso, new THREE.CylinderGeometry(0.09, 0.11, 0.26, 10), lit(0xd5d8dc), 0.24, 1.05, 0.16);
   scene.add(espresso);
+  const register = new THREE.Group();
+  register.position.set(-6.2, 0, 1.2);
+  outlined(register, 0.55, 0.62, 0.38, 0, 1.18, 0, 0x2a2c31);
+  box(register, 0.4, 0.22, 0.05, 0, 1.32, 0.2, 0x7ec8e3);
+  scene.add(register);
 }
 dressBackLine();
 
@@ -1180,18 +1343,18 @@ stations.forEach((st, index) => {
   st.labelBase = 2.15 + (index % 2) * 0.7;
 
   const ringMesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.42, 0.62, 24),
-    new THREE.MeshBasicMaterial({ color: st.color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    new THREE.RingGeometry(0.34, 0.72, 28),
+    new THREE.MeshBasicMaterial({ color: st.color, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
   );
   ringMesh.rotation.x = -Math.PI / 2;
   ringMesh.position.set(st.pos[0] - machine[0], 0.05, st.pos[2] - machine[1]);
   group.add(ringMesh);
   addLabel(group, st);
-  addStationSign(group, body, st);
+  if (st.id !== 'window') addStationSign(group, body, st);
 
   const arrow = new THREE.Mesh(
     new THREE.ConeGeometry(0.22, 0.4, 8),
-    new THREE.MeshBasicMaterial({ color: 0x2f6bff })
+    new THREE.MeshBasicMaterial({ color: 0x2ec8ff })
   );
   arrow.position.set(0, 3.35, 0);
   arrow.visible = false;
@@ -1224,7 +1387,7 @@ addPart(playerGroup, new THREE.SphereGeometry(0.14, 8, 8), lit(0x5a3018), -0.16,
 addPart(playerGroup, new THREE.SphereGeometry(0.14, 8, 8), lit(0x5a3018), 0.16, 0.06, 0.05);
 
 const bodyGeo = new THREE.CylinderGeometry(0.48, 0.52, 0.78, 16);
-const bodyMat = lit(0xc8102e);
+const bodyMat = lit(0xe21836);
 const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
 bodyMesh.position.y = BODY_REST_Y;
 bodyMesh.castShadow = true;
@@ -1238,7 +1401,7 @@ playerGroup.add(headMesh);
 
 addPart(playerGroup, new THREE.CylinderGeometry(0.62, 0.62, 0.07, 16), lit(0x7a4324), 0, 1.92, 0.04);
 addPart(playerGroup, new THREE.CylinderGeometry(0.5, 0.52, 0.22, 16), lit(0x7a4324), 0, 2.08, 0);
-addPart(playerGroup, new THREE.CylinderGeometry(0.52, 0.52, 0.08, 16), lit(0xc8102e), 0, 2.0, 0);
+addPart(playerGroup, new THREE.CylinderGeometry(0.52, 0.52, 0.08, 16), lit(0xe21836), 0, 2.0, 0);
 addPart(playerGroup, new THREE.SphereGeometry(0.09, 8, 8), lit(0xff8fa3), -0.28, 1.4, 0.4);
 addPart(playerGroup, new THREE.SphereGeometry(0.09, 8, 8), lit(0xff8fa3), 0.28, 1.4, 0.4);
 const smile = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 6, 10, Math.PI), lit(0xd06a58));
@@ -1308,7 +1471,7 @@ const cupMesh = new THREE.Mesh(
 );
 cupMesh.castShadow = true;
 heldCupGroup.add(cupMesh);
-const cupBand = addPart(heldCupGroup, new THREE.CylinderGeometry(0.23, 0.23, 0.06, 12), lit(0xc8102e), 0, 0.02, 0);
+const cupBand = addPart(heldCupGroup, new THREE.CylinderGeometry(0.23, 0.23, 0.06, 12), lit(0xe21836), 0, 0.02, 0);
 const fillMesh = new THREE.Mesh(
   new THREE.CylinderGeometry(0.19, 0.15, 0.36, 12),
   new THREE.MeshLambertMaterial({ color: 0xfff3d0 })
@@ -1446,13 +1609,17 @@ function paintWaitBadge(badge, seconds, ratio) {
   badge.last = key;
   const c = badge.canvas.getContext('2d');
   c.clearRect(0, 0, 256, 128);
-  c.fillStyle = '#1c1e22';
+  c.fillStyle = '#fffdf8';
   canvasRoundRect(c, 8, 16, 240, 96, 28);
   c.fill();
+  c.strokeStyle = ratio < 0.28 ? '#e21836' : ratio < 0.55 ? '#e39b14' : '#1faa62';
+  c.lineWidth = 8;
+  canvasRoundRect(c, 8, 16, 240, 96, 28);
+  c.stroke();
   c.fillStyle = ratio < 0.28 ? '#ff5a6a' : ratio < 0.55 ? '#f5b942' : '#7ddea8';
   canvasRoundRect(c, 24, 78, 208 * Math.max(0, Math.min(1, ratio)), 16, 8);
   c.fill();
-  c.fillStyle = '#fff8ee';
+  c.fillStyle = '#3a2418';
   c.font = '700 64px Fredoka, Trebuchet MS, sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -1500,7 +1667,7 @@ function spawnGuest() {
   guestSerial += 1;
   const group = buildGuest(shirt);
   const slot = guestQueue.length;
-  group.position.set(1.2 - slot * 1.7, 0, 2.65);
+  group.position.set(-12.1 + slot * 1.6, 0, 2.65);
   const badge = makeWaitBadge(2.05);
   group.add(badge.sprite);
   scene.add(group);
@@ -1521,9 +1688,9 @@ function spawnGuest() {
 }
 
 function guestSpot(index, guest) {
-  if (guest && guest.state === 'pickup') return { x: 5.7, z: 2.72 };
-  if (index === 0) return { x: 3.3, z: 2.78 };
-  return { x: 3.3 - index * 1.7, z: 2.62 };
+  if (guest && guest.state === 'pickup') return { x: -10.4, z: 2.72 };
+  if (index === 0) return { x: -12.1, z: 2.78 };
+  return { x: -12.1 + index * 1.6, z: 2.62 };
 }
 
 function paintGuestMood(guest) {
@@ -1929,7 +2096,7 @@ function handleTouchMove(e) {
   const centerY = rect.top + rect.height / 2;
   const dx = touch.clientX - centerX;
   const dy = touch.clientY - centerY;
-  const dist = Math.min(45, Math.hypot(dx, dy));
+  const dist = Math.min(Math.max(18, rect.width * 0.28), Math.hypot(dx, dy));
   const angle = Math.atan2(dy, dx);
   joystickKnob.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
   moveVector.x = Math.cos(angle);
@@ -1958,9 +2125,11 @@ function stationFromObject(obj) {
 window.addEventListener('pointerdown', e => {
   unlockAudio();
   if (e.pointerType === 'touch' && zoomPointers.size >= 1) return;
-  if (e.target && e.target.closest && e.target.closest('#joystickZone, .hud-top, button, .use-btn, .icon-btn, #choicePanel, #unlockOverlay, #zoomHud, #settingsPanel')) return;
-  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  if (e.target && e.target.closest && e.target.closest('#joystickZone, .top-dock, .control-deck, .hud-top, button, .use-btn, .icon-btn, #choicePanel, #unlockOverlay, #zoomHud, #settingsPanel, .ticket-scroll')) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+  mouse.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
   const visible = stations.filter((st) => st.mesh.visible).map((st) => st.mesh);
   const stationHits = raycaster.intersectObjects(visible, true);
@@ -2083,7 +2252,21 @@ function finishStep(step) {
   paintHands(step);
   cursor += 1;
   updateHeldDisplay();
-  if (step.stationId === 'counter' || cursor >= order.steps.length) completeOrder();
+  const now = document.getElementById('ticketNow');
+  if (now) {
+    now.classList.remove('step-go');
+    void now.offsetWidth;
+    now.classList.add('step-go');
+  }
+  const ok = document.getElementById('okflash');
+  if (ok) {
+    ok.classList.remove('on');
+    void ok.offsetWidth;
+    ok.classList.add('on');
+  }
+  const done = step.stationId === 'counter' || cursor >= order.steps.length;
+  if (!done) playOk();
+  if (done) completeOrder();
   else updateTicketDisplay();
 }
 
@@ -2094,17 +2277,32 @@ function updateTicketDisplay() {
   document.getElementById('ticketId').textContent = String(ticketNumber);
   const front = guestQueue[0];
   const lines = view.lines.slice();
+  const stepNow = order.steps[cursor];
   if (front && front.drinks.length > 1) {
-    const list = front.drinks.map((drink, index) => {
-      if (index < front.drinkIndex) return '✓ ' + drink.name;
-      if (index === front.drinkIndex) return '▸ ' + drink.name;
-      return '○ ' + drink.name;
-    });
-    document.getElementById('ticketTitle').textContent = 'Cup ' + (front.drinkIndex + 1) + ' of ' + front.drinks.length;
-    document.getElementById('ticketSteps').textContent = list.concat(['']).concat(lines).join('\n');
+    document.getElementById('ticketTitle').textContent = 'Cup ' + (front.drinkIndex + 1) + '/' + front.drinks.length + ' · ' + order.name;
   } else {
     document.getElementById('ticketTitle').textContent = order.name;
-    document.getElementById('ticketSteps').textContent = lines.join('\n');
+  }
+  const nowEl = document.getElementById('ticketNow');
+  if (nowEl) {
+    if (view.stage === 0 && stepNow) nowEl.textContent = stepNow.hint;
+    else if (view.stage === 2) nowEl.textContent = 'Match the pictures';
+    else nowEl.textContent = String(lines[0] || 'Serve the guest').replace(/^\d+\.\s*/, '');
+  }
+  const stepsEl = document.getElementById('ticketSteps');
+  stepsEl.innerHTML = '';
+  lines.forEach((line, index) => {
+    const chip = document.createElement('span');
+    chip.className = 'step-chip' + (view.stage === 0 && index === cursor ? ' is-now' : '');
+    chip.textContent = String(line).replace(/^\d+\.\s*/, '');
+    stepsEl.appendChild(chip);
+  });
+  const currentChip = stepsEl.querySelector('.is-now');
+  const scroller = document.querySelector('.ticket-scroll');
+  if (currentChip && scroller) {
+    const chipBox = currentChip.getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    scroller.scrollLeft += chipBox.left - box.left - (box.width - chipBox.width) / 2;
   }
   const help = document.querySelector('#ticketCard .controls-help');
   if (help) help.hidden = ticketNumber > 1;
@@ -2113,9 +2311,10 @@ function updateTicketDisplay() {
   document.getElementById('masteryMeter').style.width = Math.round(mastery) + '%';
   const icons = document.getElementById('ticketIcons');
   icons.innerHTML = '';
-  view.icons.forEach((icon) => {
+  view.icons.forEach((icon, index) => {
     const span = document.createElement('span');
     span.textContent = icon;
+    if (index === cursor) span.className = 'is-now';
     icons.appendChild(span);
   });
   icons.style.display = view.icons.length ? 'flex' : 'none';
@@ -2155,11 +2354,7 @@ function updateHeldDisplay() {
   if (heldItem.topping) bits.push('Topping');
   if (heldItem.drizzle) bits.push('Drizzle');
   document.getElementById('heldItemTitle').textContent = bits.join(' · ');
-  const view = order ? TBR.ticketView(order, drinkRecord().mastery || 0) : null;
-  const next = order && order.steps[cursor];
-  const tag = document.getElementById('heldStatusTag');
-  if (view && view.stage <= 1 && next) tag.textContent = next.hint;
-  else tag.textContent = 'In your hands';
+  document.getElementById('heldStatusTag').textContent = 'In your hands';
 
   const scales = { Small: 0.86, Medium: 1, Large: 1.14, 'X-Large': 1.24 };
   const cupScale = scales[heldItem.size] || 1;
@@ -2367,7 +2562,7 @@ function bootCafe() {
   progress = loadProgress();
   TBR.ensureRecords(progress);
   applyPatienceScale(patienceScale);
-  playerGroup.position.set(0, 0, -1.5);
+  playerGroup.position.set(3.0, 0, -4.45);
   revealUnlockedStations();
   document.getElementById('unlockOk').addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -2521,6 +2716,12 @@ settingsBtn.addEventListener('pointerdown', (e) => {
   settingsPanel.style.display = open ? 'block' : 'none';
   settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 });
+window.addEventListener('pointerdown', (e) => {
+  if (!settingsPanel || settingsPanel.style.display === 'none') return;
+  if (e.target.closest && e.target.closest('#settingsPanel, #settingsBtn')) return;
+  settingsPanel.style.display = 'none';
+  settingsBtn.setAttribute('aria-expanded', 'false');
+});
 document.getElementById('patienceSlider').addEventListener('input', (e) => {
   applyPatienceScale(parseFloat(e.target.value));
 });
@@ -2542,10 +2743,11 @@ function paintStreak() {
 }
 const screenPoint = new THREE.Vector3();
 function worldToScreen(x, y, z) {
+  const rect = renderer.domElement.getBoundingClientRect();
   screenPoint.set(x, y, z).project(camera);
   return {
-    x: (screenPoint.x * 0.5 + 0.5) * window.innerWidth,
-    y: (-screenPoint.y * 0.5 + 0.5) * window.innerHeight
+    x: rect.left + (screenPoint.x * 0.5 + 0.5) * rect.width,
+    y: rect.top + (-screenPoint.y * 0.5 + 0.5) * rect.height
   };
 }
 function floatPoints(text) {
@@ -2630,35 +2832,47 @@ function reactToAlert(text, success) {
   buzz(8);
 }
 
-// Zoom: smaller viewSize is closer. desiredView null means "the usual framing" until the player zooms.
+// Zoom: smaller viewSize is closer. Until the player zooms, framing tracks the play canvas.
 let desiredView = null;
-let viewNow = 8.6;
+let viewNow = 7.2;
+let zoomTouched = false;
+const lookShift = new THREE.Vector3();
+function stageSize() {
+  const w = Math.max(1, container.clientWidth || window.innerWidth);
+  const h = Math.max(1, container.clientHeight || window.innerHeight);
+  return { w: w, h: h };
+}
+function comfortView(aspect, portrait) {
+  const safe = Math.max(aspect, 0.34);
+  if (portrait) return Math.max(6.6, Math.min(11.2, 16.5 / (2 * safe)));
+  return Math.max(7.2, Math.min(10.8, 21 / (2 * safe)));
+}
 function zoomLimits(aspect, portrait) {
-  const close = (portrait ? 8.6 : 11.5) * 0.42;
-  const far = Math.max(46 / (2 * Math.max(aspect, 0.3)), 30 / 2);
-  return { close: close, far: far };
+  const comfort = comfortView(aspect, portrait);
+  return { close: comfort * 0.46, far: comfort * 1.35 };
 }
 function clampView(value, aspect, portrait) {
   const lim = zoomLimits(aspect, portrait);
   return Math.max(lim.close, Math.min(lim.far, value));
 }
 function updateFollow(dt) {
-  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
-  const portrait = aspectNow < 0.9;
-  const usual = portrait ? 8.6 : 11.5;
-  if (desiredView == null) desiredView = usual;
+  const size = stageSize();
+  const aspectNow = size.w / size.h;
+  const portrait = aspectNow < 0.92;
+  const usual = comfortView(aspectNow, portrait);
+  if (!zoomTouched || desiredView == null) desiredView = usual;
   desiredView = clampView(desiredView, aspectNow, portrait);
   const ease = Math.min(1, (dt || 0.016) * 8);
   viewNow += (desiredView - viewNow) * ease;
   viewSize = viewNow;
   const lim = zoomLimits(aspectNow, portrait);
   const closeness = lim.far > lim.close ? (lim.far - viewNow) / (lim.far - lim.close) : 1;
-  const focusX = portrait ? -2.4 : -3.4;
-  const focusZ = -1.6;
-  const playerZ = playerGroup.position.z + (portrait ? 1.4 : 0);
-  const desiredX = focusX + (playerGroup.position.x - focusX) * closeness;
-  const desiredZ = focusZ + (playerZ - focusZ) * closeness;
-  const blend = portrait ? 0.12 : 0.18;
+  const focusX = portrait ? 1.4 : -1.5;
+  const focusZ = portrait ? -4.6 : -3.8;
+  const playerZ = playerGroup.position.z + (portrait ? -0.35 : 0);
+  const desiredX = focusX + (playerGroup.position.x - focusX) * closeness + lookShift.x;
+  const desiredZ = focusZ + (playerZ - focusZ) * closeness + lookShift.z;
+  const blend = portrait ? 0.16 : 0.18;
   lookTarget.x += (desiredX - lookTarget.x) * blend;
   lookTarget.z += (desiredZ - lookTarget.z) * blend;
   camera.position.set(lookTarget.x + 16, 11, lookTarget.z + 16);
@@ -2673,17 +2887,22 @@ function updateFollow(dt) {
 const zoomPointers = new Map();
 let pinchDist = 0;
 let pinchView = 0;
+let panOrigin = null;
+let shiftOrigin = null;
 function zoomPointerBlocked(target) {
-  return !!(target && target.closest && target.closest('#joystickZone, .hud-top, button, #choicePanel, #unlockOverlay, #zoomHud, #settingsPanel'));
+  return !!(target && target.closest && target.closest('#joystickZone, .top-dock, .control-deck, .hud-top, button, #choicePanel, #unlockOverlay, #zoomHud, #settingsPanel, .ticket-scroll'));
 }
 window.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch' || zoomPointerBlocked(e.target)) return;
   zoomPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (zoomPointers.size >= 2) {
     targetPosition = null;
+    zoomTouched = true;
     const pts = Array.from(zoomPointers.values());
     pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
     pinchView = desiredView == null ? viewNow : desiredView;
+    panOrigin = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    shiftOrigin = lookShift.clone();
   }
 }, { passive: false });
 window.addEventListener('pointermove', (e) => {
@@ -2693,29 +2912,53 @@ window.addEventListener('pointermove', (e) => {
   e.preventDefault();
   const pts = Array.from(zoomPointers.values());
   const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
-  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
-  desiredView = clampView(pinchView / (dist / pinchDist), aspectNow, aspectNow < 0.9);
+  const size = stageSize();
+  const aspectNow = size.w / size.h;
+  const portrait = aspectNow < 0.92;
+  desiredView = clampView(pinchView / (dist / pinchDist), aspectNow, portrait);
+  if (panOrigin && shiftOrigin) {
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const wpp = (camera.top - camera.bottom) / Math.max(1, rect.height);
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+    lookShift.copy(shiftOrigin);
+    lookShift.addScaledVector(right, -(midX - panOrigin.x) * wpp);
+    lookShift.addScaledVector(up, -(midY - panOrigin.y) * wpp);
+    lookShift.x = Math.max(-12, Math.min(12, lookShift.x));
+    lookShift.y = 0;
+    lookShift.z = Math.max(-12, Math.min(12, lookShift.z));
+  }
 }, { passive: false });
 function forgetZoomPointer(e) {
   zoomPointers.delete(e.pointerId);
-  if (zoomPointers.size < 2) pinchDist = 0;
+  if (zoomPointers.size < 2) {
+    pinchDist = 0;
+    panOrigin = null;
+    shiftOrigin = null;
+  }
 }
 window.addEventListener('pointerup', forgetZoomPointer);
 window.addEventListener('pointercancel', forgetZoomPointer);
 window.addEventListener('wheel', (e) => {
-  if (e.target.closest && e.target.closest('#choicePanel, #unlockOverlay, .active-ticket')) return;
+  if (e.target.closest && e.target.closest('#choicePanel, #unlockOverlay, .active-ticket, .top-dock, .control-deck')) return;
   e.preventDefault();
-  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  zoomTouched = true;
+  const size = stageSize();
+  const aspectNow = size.w / size.h;
   const current = desiredView == null ? viewNow : desiredView;
-  desiredView = clampView(current * Math.exp(e.deltaY * 0.0011), aspectNow, aspectNow < 0.9);
+  desiredView = clampView(current * Math.exp(e.deltaY * 0.0011), aspectNow, aspectNow < 0.92);
 }, { passive: false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
   document.addEventListener(name, (e) => e.preventDefault(), { passive: false });
 });
 function nudgeZoom(factor) {
-  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
+  zoomTouched = true;
+  const size = stageSize();
+  const aspectNow = size.w / size.h;
   const current = desiredView == null ? viewNow : desiredView;
-  desiredView = clampView(current * factor, aspectNow, aspectNow < 0.9);
+  desiredView = clampView(current * factor, aspectNow, aspectNow < 0.92);
 }
 document.getElementById('zoomIn').addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -2730,8 +2973,9 @@ document.getElementById('zoomOut').addEventListener('pointerdown', (e) => {
 document.getElementById('zoomFit').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   e.stopPropagation();
-  const aspectNow = window.innerWidth / Math.max(1, window.innerHeight);
-  desiredView = zoomLimits(aspectNow, aspectNow < 0.9).far;
+  zoomTouched = false;
+  lookShift.set(0, 0, 0);
+  desiredView = null;
 });
 if (renderer.domElement) renderer.domElement.style.touchAction = 'none';
 
@@ -2807,10 +3051,10 @@ function animate(now) {
     }
   }
 
-  let speed = joystickActive ? 0.16 : 0.14;
-  if (!joystickActive && vx !== 0 || !joystickActive && vz !== 0) {
-    const easing = stations.some((st) => st.mesh.visible && Math.hypot(playerGroup.position.x - st.pos[0], playerGroup.position.z - st.pos[2]) < 2.3);
-    if (easing) speed = 0.055;
+  let speed = joystickActive ? 0.18 : 0.16;
+  if (vx !== 0 || vz !== 0) {
+    const easing = stations.some((st) => st.mesh.visible && Math.hypot(playerGroup.position.x - st.pos[0], playerGroup.position.z - st.pos[2]) < 0.95);
+    if (easing) speed = 0.09;
   }
   if (vx !== 0 || vz !== 0) {
     const stepX = vx * speed;
@@ -2851,7 +3095,7 @@ function animate(now) {
       if (glowing) st.arrow.position.y = 3.85 + Math.sin(Date.now() * 0.006) * 0.18;
     }
     if (glowing) {
-      st.ring.material.color.setHex(0x2f6bff);
+      st.ring.material.color.setHex(0x2ec8ff);
       st.ring.material.opacity = 1;
       const pulse = 1.35 + Math.sin(Date.now() * 0.01) * 0.18;
       st.ring.scale.set(pulse, pulse, 1);
@@ -2880,7 +3124,11 @@ function animate(now) {
   const promptElem = document.getElementById('promptText');
   if (nearbyStation) {
     const here = step && nearbyStation.id === step.stationId;
-    promptElem.textContent = (here ? 'HERE · ' : 'USE · ') + nearbyStation.action.toUpperCase();
+    if (here) promptElem.textContent = 'HERE · ' + nearbyStation.name.toUpperCase();
+    else if (step && glowOn) {
+      const goal = stations.find((item) => item.id === step.stationId);
+      promptElem.textContent = 'NEXT · ' + (goal ? goal.name.toUpperCase() : 'GLOW');
+    } else promptElem.textContent = nearbyStation.name.toUpperCase();
     promptElem.style.display = 'block';
     if (stepRingWrap) stepRingWrap.style.display = 'block';
     const cooled = Math.min(1, (Date.now() - lastInteractionTime) / 1100);
@@ -2897,7 +3145,7 @@ function animate(now) {
 
   if (playerSquash > 0) {
     const k = Math.sin(playerSquash * Math.PI);
-    playerGroup.scale.set(1 + k * 0.16, 1 - k * 0.22, 1 + k * 0.16);
+    playerGroup.scale.set(1 + k * 0.22, 1 - k * 0.28, 1 + k * 0.22);
     playerSquash = Math.max(0, playerSquash - 0.045);
   } else if (playerGroup.scale.x !== 1) {
     playerGroup.scale.set(1, 1, 1);
@@ -2906,7 +3154,7 @@ function animate(now) {
     const j = stationSquash[st.id] || 0;
     if (j > 0) {
       const k = Math.sin(j * Math.PI);
-      st.mesh.scale.set(1 + k * 0.1, 1 - k * 0.16, 1 + k * 0.1);
+      st.mesh.scale.set(1 + k * 0.16, 1 - k * 0.22, 1 + k * 0.16);
       stationSquash[st.id] = Math.max(0, j - 0.04);
     } else if (st.mesh.scale.x !== 1) {
       st.mesh.scale.set(1, 1, 1);
@@ -2958,12 +3206,12 @@ function layoutStationLabels() {
   const hintsOn = !!(stepNow && TBR.hintStage((drinkRecord().mastery) || 0) <= 1);
   stations.forEach((st) => {
     if (!st.label) return;
-    const wanted = st.mesh.visible && (showAllLabels || st === activeStation || (hintsOn && stepNow.stationId === st.id));
+    const wanted = st.mesh.visible && (showAllLabels || (hintsOn && stepNow && stepNow.stationId === st.id));
     st.label.visible = wanted;
     if (!wanted || !showAllLabels) {
       if (wanted) {
         st.label.scale.set(1.9, 0.55, 1);
-        labelWorld.set(st.mesh.position.x, (st.signTop || 1.8) + 0.72, st.mesh.position.z);
+        labelWorld.set(st.mesh.position.x, (st.signTop || 1.8) + 1.15, st.mesh.position.z);
         st.mesh.updateMatrixWorld(true);
         st.label.position.copy(st.mesh.worldToLocal(labelWorld));
       }
@@ -3030,13 +3278,15 @@ function stMeshUpdate(st) {
 
 // Window Resize
 function frameCamera() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const size = stageSize();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(size.w, size.h, false);
   updateFollow();
 }
 window.addEventListener('resize', frameCamera);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', frameCamera);
 
+frameCamera();
 try {
   bootCafe();
 } catch (err) {
